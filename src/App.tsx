@@ -34,6 +34,7 @@ export default function App() {
   const [open, setOpen] = useState<Wine | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [addKey, setAddKey] = useState(0);
+  const [addState, setAddState] = useState<"idle" | "working" | "ready">("idle");
 
   useEffect(() => {
     if (DEMO) return;
@@ -59,9 +60,21 @@ export default function App() {
       {DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
       <main>
         {err && <p className="error">{err}</p>}
-        {tab === "home" && <Home wines={wines} open={setOpen} onLoadSamples={loadSamples} />}
+        {tab === "home" && <Home wines={wines} open={setOpen} onLoadSamples={DEMO ? loadSamples : undefined} />}
         {tab === "cellar" && <Cellar wines={wines} open={setOpen} />}
-        {tab === "add" && <AddFlow key={addKey} done={() => { reload(); setAddKey((k) => k + 1); setTab("home"); }} />}
+        {/* Kept mounted while you look at other tabs, so a photo being read isn't cancelled. */}
+        <div hidden={tab !== "add"}>
+          <AddFlow
+            key={addKey}
+            onState={setAddState}
+            done={() => { reload(); setAddKey((k) => k + 1); setAddState("idle"); setTab("home"); }}
+          />
+        </div>
+        {addState !== "idle" && tab !== "add" && (
+          <button className="add-banner" onClick={() => setTab("add")}>
+            {addState === "working" ? "Still looking up your bottles… tap to watch" : "Your bottles are ready to confirm. Tap to review."}
+          </button>
+        )}
         {tab === "pick" && <Picker wines={wines} open={setOpen} />}
         {tab === "log" && (
           <>
@@ -73,7 +86,7 @@ export default function App() {
       <nav className="tabs">
         {TABS.map((t) => (
           <button key={t.id} className={`${tab === t.id ? "on" : ""} ${t.id === "add" ? "add-tab" : ""}`} onClick={() => setTab(t.id)}>
-            {t.id === "add" ? <span className="circle">{t.icon}</span> : t.icon}
+            {t.id === "add" ? <span className={`circle ${addState !== "idle" ? "pulse" : ""}`}>{t.icon}</span> : t.icon}
             <span>{t.label}</span>
           </button>
         ))}

@@ -2,7 +2,7 @@ import type { Wine } from "./types";
 import { WineRow } from "./ui";
 import { HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
 
-export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples: () => void }) {
+export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples?: () => void }) {
   const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
   const urgent = inFridge
     .filter((w) => HOME_STAGES.includes(stageOf(w)))
@@ -13,8 +13,8 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
     return (
       <section>
         <h1>Drink soon</h1>
-        <p>Your fridges are empty. Add a bottle with the + tab.</p>
-        <button className="secondary" onClick={onLoadSamples}>Load the 5 sample bottles</button>
+        <p className="calm">Your fridges are empty. Tap + to add your first bottles.</p>
+        {onLoadSamples && <button className="secondary" onClick={onLoadSamples}>Load the 5 sample bottles</button>}
       </section>
     );
   }

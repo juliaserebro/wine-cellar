@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { LabelResult, NewWine, Status } from "./types";
 import { emptyWine, wineTitle } from "./types";
@@ -10,7 +10,7 @@ import { WineForm } from "./WineForm";
 type Item = { wine: NewWine; missing: string[]; include: boolean; position?: string; label_text?: string };
 type Kind = "fridge" | "tasted";
 
-export function AddFlow({ done }: { done: () => void }) {
+export function AddFlow({ done, onState }: { done: () => void; onState: (s: "idle" | "working" | "ready") => void }) {
   const [kind, setKind] = useState<Kind>("fridge");
   const [step, setStep] = useState<"start" | "reading" | "confirm" | "saving">("start");
   const [items, setItems] = useState<Item[]>([]);
@@ -20,6 +20,9 @@ export function AddFlow({ done }: { done: () => void }) {
   const [where, setWhere] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    onState(step === "reading" || step === "saving" ? "working" : step === "confirm" ? "ready" : "idle");
+  }, [step, onState]);
 
   async function onPhoto(file: File | undefined) {
     if (!file) return;
@@ -107,7 +110,7 @@ export function AddFlow({ done }: { done: () => void }) {
           <button className="link" onClick={manual}>Add without a photo</button>
         </>
       )}
-      {step === "reading" && <p className="muted">Reading the labels and looking each wine up online… this takes about a minute (a bit longer for a full shelf).</p>}
+      {step === "reading" && <p className="muted">Reading the labels and looking each wine up online… this takes about a minute (a bit longer for a full shelf). You can look at other tabs meanwhile, but keep the app open.</p>}
       {(step === "confirm" || step === "saving") && (
         <>
           {items.length > 1 && <p className="muted">Found {items.length} bottles. Untick any you don't want to add.</p>}
