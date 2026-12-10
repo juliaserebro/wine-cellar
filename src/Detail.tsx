@@ -60,7 +60,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
         peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate", window_note: est.window_note ?? null,
         window_source: est.window_source ?? null });
     }
-    if (est.stock_photo_path) patch.stock_photo_path = est.stock_photo_path;
+    patch.stock_photo_path = est.stock_photo_path ?? null; // drops an old wrong photo if no verified one is found
     await updateWine(wine.id, patch);
   });
 
