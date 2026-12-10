@@ -230,6 +230,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **10 Dec 2026 (late night)**
+  - Imported 48 Vivino ratings as tasted wines (migration 015). Vivino stars became verdicts: 4.5+ Wow, 4.0–4.4 Loved, 3.7–3.9 Okay, lower Not me; the Vivino score is kept in the note.
   - Mine: the share section is now just an "Update the share copy" link, with no explanation or link in the app.
   - Icon links use the full address, so the home-screen icon loads whichever address the app was opened from.
   - Icon files renamed (winow-icon-*.png) so iPhone fetches the new icon instead of a cached or missing one.
