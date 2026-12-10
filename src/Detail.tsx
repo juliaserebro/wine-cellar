@@ -55,6 +55,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
       if (est[k]) (patch as Record<string, unknown>)[k] = est[k];
     }
     if (est.grapes?.length) patch.grapes = est.grapes;
+    if (wine.vintage != null && wine.window_to == null && est.window_to == null) throw new Error("Claude couldn't find or estimate a window for this wine. You can set it with Edit.");
     if (wine.window_basis !== "manual" && est.window_to != null) {
       Object.assign(patch, { window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
         peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate", window_note: est.window_note ?? null,
@@ -102,7 +103,11 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
               {inFridge && <button onClick={() => setMode("drink")}>Drank it</button>}
               {inFridge && <button className="secondary" onClick={move} disabled={busy}>Move to {wine.status === "short_term" ? "long-term" : "short-term"}</button>}
               <button className="secondary" onClick={() => setMode("edit")}>Edit</button>
-              {!DEMO && <button className="secondary" onClick={lookUpAgain} disabled={busy}>{busy ? "Looking up…" : "Look up again"}</button>}
+              {!DEMO && (
+                <button className={wine.vintage != null && wine.window_to == null ? "" : "secondary"} onClick={lookUpAgain} disabled={busy}>
+                  {busy ? "Looking up…" : wine.vintage != null && wine.window_to == null ? "Find drinking window" : "Look up again"}
+                </button>
+              )}
               <button className="danger" onClick={remove} disabled={busy}>Delete</button>
             </div>
           </>

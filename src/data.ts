@@ -50,14 +50,16 @@ export async function listWines(): Promise<Wine[]> {
   return data as Wine[];
 }
 
-export async function insertWines(wines: NewWine[]): Promise<void> {
+export async function insertWines(wines: NewWine[]): Promise<Wine[]> {
   if (!supabase) {
     const now = new Date().toISOString();
-    demoSave([...wines.map((w) => ({ ...w, id: crypto.randomUUID(), created_at: now })), ...demoLoad()]);
-    return;
+    const created = wines.map((w) => ({ ...w, id: crypto.randomUUID(), created_at: now }));
+    demoSave([...created, ...demoLoad()]);
+    return created;
   }
-  const { error } = await supabase.from("wines").insert(wines);
+  const { data, error } = await supabase.from("wines").insert(wines).select();
   if (error) throw error;
+  return data as Wine[];
 }
 
 export async function updateWine(id: string, patch: Partial<Wine>): Promise<void> {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
-import { DEMO, deleteWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
+import { DEMO, deleteWine, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
 import { SEED } from "./seed";
 import { Home } from "./Home";
 import { Cellar } from "./Cellar";
@@ -74,6 +74,31 @@ export default function App() {
     deleteTimer.current = null;
     setPendingDelete(null);
   };
+  // Bottles whose vintage you typed in: look up their drinking window in the background.
+  const [finding, setFinding] = useState(0);
+  const fillWindows = async (saved: Wine[]) => {
+    if (DEMO) return;
+    const todo = saved.filter((w) => w.vintage != null && w.window_to == null && w.window_basis !== "manual");
+    if (!todo.length) return;
+    setFinding((n) => n + todo.length);
+    await Promise.all(todo.map(async (w) => {
+      try {
+        const { wine: est } = await researchWine(w);
+        if (est.window_to == null) throw new Error("no window found");
+        await updateWine(w.id, {
+          window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
+          peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
+          window_note: est.window_note ?? null, window_source: est.window_source ?? null,
+        });
+      } catch (e) {
+        setErr(`Couldn't find a drinking window for ${wineTitle(w)} (${errMsg(e)}). Open it and tap "Find drinking window".`);
+      } finally {
+        setFinding((n) => n - 1);
+        reload();
+      }
+    }));
+  };
+
   const shown = pendingDelete ? wines.filter((w) => w.id !== pendingDelete.id) : wines;
 
   return (
@@ -81,7 +106,8 @@ export default function App() {
     <div className="app">
       {DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
       <main>
-        {err && <p className="error">{err}</p>}
+        {err && <p className="error" onClick={() => setErr(null)}>{err}</p>}
+        {finding > 0 && <p className="notice">Finding the drinking window for {finding} bottle{finding === 1 ? "" : "s"}…</p>}
         {tab === "home" && <Home wines={shown} open={setOpen} onLoadSamples={DEMO ? loadSamples : undefined} />}
         {tab === "cellar" && <Cellar wines={shown} open={setOpen} />}
         {/* Kept mounted while you look at other tabs, so a photo being read isn't cancelled. */}
@@ -89,7 +115,7 @@ export default function App() {
           <AddFlow
             key={addKey}
             onState={setAddState}
-            done={() => { reload(); setAddKey((k) => k + 1); setAddState("idle"); setTab("home"); }}
+            done={(saved) => { reload(); setAddKey((k) => k + 1); setAddState("idle"); setTab("home"); fillWindows(saved); }}
           />
         </div>
         {addState !== "idle" && tab !== "add" && (

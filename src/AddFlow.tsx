@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
-import type { LabelResult, NewWine, Status } from "./types";
+import type { LabelResult, NewWine, Status, Wine } from "./types";
 import { emptyWine, wineTitle } from "./types";
-import { DEMO, insertWines, readLabels, researchWine, uploadPhoto } from "./data";
+import { DEMO, insertWines, readLabels, uploadPhoto } from "./data";
 import { cropBox, shrinkPhoto } from "./image";
 import { Photo, Stars } from "./ui";
 import { WineForm } from "./WineForm";
@@ -10,7 +10,7 @@ import { WineForm } from "./WineForm";
 type Item = { wine: NewWine; missing: string[]; include: boolean; position?: string; label_text?: string };
 type Kind = "fridge" | "tasted";
 
-export function AddFlow({ done, onState }: { done: () => void; onState: (s: "idle" | "working" | "ready") => void }) {
+export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onState: (s: "idle" | "working" | "ready") => void }) {
   const [kind, setKind] = useState<Kind>("fridge");
   const [step, setStep] = useState<"start" | "reading" | "confirm" | "saving">("start");
   const [items, setItems] = useState<Item[]>([]);
@@ -65,15 +65,8 @@ export function AddFlow({ done, onState }: { done: () => void; onState: (s: "idl
       const ready: NewWine[] = [];
       for (const it of chosen) {
         let w = { ...it.wine };
-        // Vintage was missing and you've now given it: look up the window for that vintage.
-        if (!DEMO && w.vintage != null && w.window_to == null && w.window_basis !== "manual" && (w.producer || w.wine_name)) {
-          try {
-            const { wine: est } = await researchWine(w);
-            w = { ...w, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
-              peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
-              window_note: est.window_note ?? null, window_source: est.window_source ?? null };
-          } catch { /* save anyway; "Look up again" can fill it later */ }
-        }
+        // A vintage you typed in replaces the "Needs vintage" note; the window is looked up after saving.
+        if (w.vintage != null && w.window_to == null && w.window_note === "Needs vintage") w = { ...w, window_note: null };
         if (kind === "tasted") {
           w = { ...w, status: "tasted", rating, note: note.trim() || null, consumed_date: today, consumed_where: where.trim() || null };
         } else {
@@ -81,8 +74,8 @@ export function AddFlow({ done, onState }: { done: () => void; onState: (s: "idl
         }
         ready.push(w);
       }
-      await insertWines(ready);
-      done();
+      const saved = await insertWines(ready);
+      done(saved);
     } catch (e) {
       setErr(errMsg(e));
       setStep("confirm");

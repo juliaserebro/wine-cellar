@@ -121,3 +121,4 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .toast { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); font-size: 14px; }
 .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast button { padding: 8px 14px; }
+.notice { color: var(--gold-2); background: rgba(201,163,90,0.1); border: 1px solid rgba(201,163,90,0.3); padding: 10px 12px; border-radius: 12px; font-size: 14px; }
