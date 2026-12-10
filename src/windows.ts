@@ -2,12 +2,13 @@ import type { Wine } from "./types";
 
 export type Stage = "wait" | "at_peak" | "drink_soon" | "past_peak" | "unknown";
 
-export const STAGE_INFO: Record<Stage, { label: string; color: string; urgency: number; meaning: string }> = {
-  past_peak:  { label: "Past peak",    color: "#b3261e", urgency: 0, meaning: "Past its drink-by year and may be fading. Open it now, or accept it may disappoint." },
-  drink_soon: { label: "Drink soon",   color: "#e8710a", urgency: 1, meaning: "Its best years are over but it's still good. Open it before the drink-by year." },
-  at_peak:    { label: "At peak",      color: "#2e7d32", urgency: 2, meaning: "In its best few years. Open it, ideally for something good." },
-  wait:       { label: "Best to wait", color: "#5c6bc0", urgency: 3, meaning: "You can drink it, but it will clearly get better. Keep it." },
-  unknown:    { label: "Needs info",   color: "#9e9e9e", urgency: 4, meaning: "No drinking window yet, usually because the vintage is missing." },
+// Colours follow urgency: the redder, the sooner to open. `tint` is the light pill background.
+export const STAGE_INFO: Record<Stage, { label: string; color: string; tint: string; urgency: number; meaning: string }> = {
+  past_peak:  { label: "Past peak",    color: "#8e1b12", tint: "#f3d6d2", urgency: 0, meaning: "Past its drink-by year and may be fading. Open it now, or accept it may disappoint." },
+  drink_soon: { label: "Drink soon",   color: "#b42318", tint: "#fbe1df", urgency: 1, meaning: "Its best years are over but it's still good. Open it before the drink-by year." },
+  at_peak:    { label: "At peak",      color: "#b25e09", tint: "#fdebd3", urgency: 2, meaning: "In its best few years. Open it, ideally for something good." },
+  wait:       { label: "Best to wait", color: "#2e6b34", tint: "#e3efe2", urgency: 3, meaning: "You can drink it, but it will clearly get better. Keep it." },
+  unknown:    { label: "Needs info",   color: "#6f675f", tint: "#e8e2d8", urgency: 4, meaning: "No drinking window yet, usually because the vintage is missing." },
 };
 
 export const STAGE_ORDER: Stage[] = ["wait", "at_peak", "drink_soon", "past_peak"];
@@ -49,6 +50,21 @@ export function windowText(w: Pick<Wine, "window_from" | "window_to" | "window_b
   const p = peakOf(w);
   const best = p.from === p.to ? `best ${p.from}` : `best ${p.from}–${p.to}`;
   return `${range} · ${best} · ${basis}`;
+}
+
+/** Short year range: 2024–28 (same century), else 1998–2005. */
+export function yearRange(from: number | null, to: number | null) {
+  if (to == null) return from != null ? `from ${from}` : "";
+  if (from == null) return `until ${to}`;
+  if (from === to) return `${from}`;
+  return Math.floor(from / 100) === Math.floor(to / 100) ? `${from}–${String(to).slice(2)}` : `${from}–${to}`;
+}
+
+/** Right-hand column of a row: the window and the best years, in short years. */
+export function windowLines(w: Pick<Wine, "window_from" | "window_to" | "peak_from" | "peak_to" | "vintage">) {
+  if (w.window_to == null && w.window_from == null) return null;
+  const p = peakOf(w);
+  return { window: yearRange(w.window_from, w.window_to), best: w.window_to == null ? null : `best ${yearRange(p.from, p.to)}` };
 }
 
 /** At peak: when its best years end; otherwise the drink-by year. */

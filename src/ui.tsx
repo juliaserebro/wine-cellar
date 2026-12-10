@@ -2,22 +2,24 @@ import { useEffect, useState } from "react";
 import type { Wine } from "./types";
 import { COLOR_LABEL, dollars, LEVEL_INFO, SHOW_LEVELS, wineTitle } from "./types";
 import { photoUrl } from "./data";
-import { STAGE_INFO, STAGE_ORDER, stageOf, windowText } from "./windows";
+import { STAGE_INFO, STAGE_ORDER, stageOf, windowLines } from "./windows";
+import { LevelMark } from "./brand";
 import { place } from "./flags";
 import { SwipeRow } from "./swipe";
 
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
-  return <span className="badge" style={{ background: s.color }}>{s.label}</span>;
+  return <span className="badge" style={{ background: s.tint, color: s.color }}>{s.label}</span>;
 }
 
-/** Level badge (how it is regarded) plus the $ price range. */
+/** Level (how it is regarded) in bold with its drawn mark, then the $ price range, quieter. */
 export function LevelBadge({ wine }: { wine: Pick<Wine, "level" | "price_tier"> }) {
   const level = SHOW_LEVELS ? wine.level : null;
   if (!level && !wine.price_tier) return null;
   return (
-    <span className={`level level-${level ?? "none"}`}>
-      {level && <>{LEVEL_INFO[level].icon} {LEVEL_INFO[level].label}</>}
+    <span className="level">
+      {level && <span className={`level-name level-${level}`}><LevelMark level={level} />{LEVEL_INFO[level].label}</span>}
+      {level && wine.price_tier ? <span className="dot-sep">·</span> : null}
       {wine.price_tier ? <span className="dollars">{dollars(wine.price_tier)}</span> : null}
     </span>
   );
@@ -42,22 +44,29 @@ export function Photo({ path, className }: { path: string | null; className?: st
   return <img className={`photo ${className ?? ""}`} src={src} alt="" loading="lazy" />;
 }
 
+/** A bottle: what it is on the left; its stage, window and best years on the right. */
 export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => void; extra?: React.ReactNode }) {
-  const s = STAGE_INFO[stageOf(wine)];
+  const inFridge = wine.status === "short_term" || wine.status === "long_term";
+  const lines = windowLines(wine);
   return (
     <SwipeRow wine={wine}>
-    <button className="wine-row" onClick={onOpen} style={{ ["--stage" as string]: s.color }}>
+    <button className="wine-row" onClick={onOpen}>
       <Photo path={wine.stock_photo_path || wine.photo_path} className="thumb" />
       <div className="wine-row-text">
         <div className="wine-title">{wineTitle(wine)}</div>
         <div className="meta">
           {[wine.vintage ?? "Vintage?", wine.color ? COLOR_LABEL[wine.color] : null, place(wine)].filter(Boolean).join(" · ")}
         </div>
-        <div className="window">{windowText(wine)}</div>
         <LevelBadge wine={wine} />
         {extra}
       </div>
-      {wine.status === "short_term" || wine.status === "long_term" ? <StageBadge wine={wine} /> : null}
+      {inFridge && (
+        <div className="row-side">
+          <StageBadge wine={wine} />
+          {lines && <div className="yr">{lines.window}</div>}
+          {lines?.best && <div className="yr2">{lines.best}</div>}
+        </div>
+      )}
     </button>
     </SwipeRow>
   );
@@ -82,7 +91,7 @@ export function StageLegend() {
       <summary>What do the stages mean?</summary>
       {STAGE_ORDER.map((s) => (
         <p key={s}>
-          <span className="badge" style={{ background: STAGE_INFO[s].color }}>{STAGE_INFO[s].label}</span> {STAGE_INFO[s].meaning}
+          <span className="badge" style={{ background: STAGE_INFO[s].tint, color: STAGE_INFO[s].color }}>{STAGE_INFO[s].label}</span> {STAGE_INFO[s].meaning}
         </p>
       ))}
     </details>
