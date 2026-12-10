@@ -125,6 +125,7 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .drink-by { margin-top: 4px; font-size: 13px; color: var(--gold); display: flex; align-items: center; gap: 6px; }
 .drink-by .rank { min-width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #120a0d; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .level { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(201,163,90,.35); color: #e8dcc6; white-space: nowrap; }
+.level-discovery { border-color: #7fa6a0; color: #b9dcd5; }
 .level-special { border-color: var(--gold); color: var(--gold); }
 .level-collector { border-color: var(--gold); background: rgba(201,163,90,.18); color: #f1d9a3; }
 .level .dollars { color: #9fbf8f; letter-spacing: .5px; }

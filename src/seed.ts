@@ -11,7 +11,7 @@ export const SEED: NewWine[] = [
     window_note: "Estimate for a structured Stellenbosch Syrah.", status: "long_term",
   },
   {
-    ...emptyWine(), producer: "Vincent Denis", wine_name: "Terres Nobles", vintage: 2020, color: "white", level: "crowd_pleaser", price_tier: 2,
+    ...emptyWine(), producer: "Vincent Denis", wine_name: "Terres Nobles", vintage: 2020, color: "white", level: "discovery", price_tier: 2,
     region: "Loire", country: "France", grapes: ["Chardonnay", "Chenin Blanc"],
     description: "Fresh Loire white blend with orchard fruit and a lightly textured finish.",
     window_from: 2022, window_to: 2027, window_note: "Estimate; drink by 2027.", status: "short_term",

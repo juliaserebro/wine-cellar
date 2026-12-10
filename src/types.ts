@@ -1,17 +1,17 @@
 export type Color = "red" | "white" | "rose" | "orange" | "sparkling" | "sweet";
-/** Levels are hidden until Yuli settles the names and criteria; the $ badge is live. */
-export const SHOW_LEVELS = false;
+/** Turn off to hide levels (the $ badge stays). */
+export const SHOW_LEVELS = true;
 
-export type Level = "everyday" | "crowd_pleaser" | "special" | "collector";
+export type Level = "everyday" | "discovery" | "special" | "collector";
 
 /** How a wine is regarded, from everyday to collector. Never "cheap". */
 export const LEVEL_INFO: Record<Level, { label: string; icon: string; meaning: string }> = {
-  everyday: { label: "Everyday", icon: "🍷", meaning: "Delicious and easy, great any night." },
-  crowd_pleaser: { label: "Crowd-pleaser", icon: "🥂", meaning: "A step up, good to bring to dinner." },
-  special: { label: "Special", icon: "✨", meaning: "Well-known producer or top appellation; people will notice." },
-  collector: { label: "Collector", icon: "💎", meaning: "Iconic, rare or age-worthy, for people who really care." },
+  everyday: { label: "Everyday", icon: "🍷", meaning: "Honest, easy wine for any night." },
+  discovery: { label: "Discovery", icon: "💡", meaning: "Small, unusual or limited; not famous, but a story worth telling." },
+  special: { label: "Special", icon: "✨", meaning: "Renowned producer, top appellation or critic acclaim, or very rare; people will notice." },
+  collector: { label: "Collector", icon: "💎", meaning: "Iconic or cult wine, among the most sought-after, built to age." },
 };
-export const LEVEL_ORDER: Level[] = ["everyday", "crowd_pleaser", "special", "collector"];
+export const LEVEL_ORDER: Level[] = ["everyday", "discovery", "special", "collector"];
 
 /** Typical shop price: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. */
 export const PRICE_TIER_LABEL: Record<number, string> = { 1: "under $15", 2: "$15–40", 3: "$40–100", 4: "over $100" };

@@ -40,7 +40,7 @@ const str = { anyOf: [{ type: "string" }, { type: "null" }] };
 const int = { anyOf: [{ type: "integer" }, { type: "null" }] };
 const color = { anyOf: [{ type: "string", enum: ["red", "white", "rose", "orange", "sparkling", "sweet"] }, { type: "null" }] };
 
-const level = { type: "string", enum: ["everyday", "crowd_pleaser", "special", "collector"] };
+const level = { type: "string", enum: ["everyday", "discovery", "special", "collector"] };
 const priceTier = { type: "integer", enum: [1, 2, 3, 4] };
 
 const labelsSchema = {
@@ -157,13 +157,14 @@ Find and report:
 Rules: never invent sources, URLs, scores or quotes; only give URLs that appeared in your search results. Do not change the vintage you are given; if it is unknown, research the wine in general and give no window.
 Current year: ${YEAR}. Be concise.`;
 
-const LEVEL_RULES = `Level = how the wine is regarded, judged from producer reputation, appellation/classification, critic recognition, rarity and typical price together (price is only one input; a famous producer's entry wine can be "crowd_pleaser", a cult small-production wine can be "special" even if affordable):
-- "everyday": easy, honest wine for any night.
-- "crowd_pleaser": a clear step up; a good, respected bottle to bring to dinner.
-- "special": a well-known producer, top appellation or cru, or strong critic acclaim; wine lovers will notice.
-- "collector": iconic or cult wines, top classified growths, prestige cuvées, rare or age-worthy bottles prized by collectors.
+const LEVEL_RULES = `Level = how the wine is regarded, judged from producer reputation, appellation/classification, critic recognition, rarity and typical price together (price is only one input; a cult small-production wine can be "special" even if affordable):
+- "everyday": honest, easy wine for any night (including good wines from big or well-known producers' regular ranges).
+- "discovery": small or unusual producers, a rare grape or place, limited production; not famous, but a story worth telling.
+- "special": renowned producer, top appellation or cru, strong critic acclaim, or very rare; wine lovers will notice.
+- "collector": iconic or cult wines, top classified growths, prestige cuvées; the most sought-after names, built to age for decades.
+Each wine gets exactly one level. Being small, rare or unique always counts in a wine's favour, even if it is little known; an acclaimed small producer is "special" and its note mentions the small production.
 price_tier = what this bottle (this vintage, at its current age) typically sells for in US dollars: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. Premium age-worthy wines gain value as they mature, so an older vintage of such a wine can sit one tier above its release price.
-level_note = one short sentence on why (e.g. "Top Barolo cru from a benchmark producer.").`;
+level_note = one short sentence on why it has this level, from facts you are confident of (e.g. "Top Barolo cru from a benchmark producer."); null for "everyday".`;
 
 const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
 - window_basis = "sourced" only when the notes quote a drinking window from a named source with a URL; then window_source = that URL. Otherwise "estimate" and window_source = null.
@@ -181,7 +182,7 @@ const PICK_SYSTEM = `You pick wines from the user's own two fridges for an occas
 Pick up to 3 bottles, only from the list given, using their exact "id". For each, write one short line (max ~20 words) on why it fits.
 Prefer bottles whose window stage is "drink_soon" or "past_peak" when they suit the occasion reasonably well, and say so ("and it's at the end of its window").
 Never pick a "too_young" bottle unless nothing else fits.
-Each bottle has a "level" (everyday, crowd_pleaser, special, collector) and a "price_tier" (1-4, $ to $$$$). For occasions where people will appreciate something special or impressive, favour "special" and "collector"; for casual occasions favour "everyday" and "crowd_pleaser" and keep the special bottles for later. If fewer than 3 fit, return fewer.
+Each bottle has a "level" (everyday, discovery, special, collector) and a "price_tier" (1-4, $ to $$$$). For occasions where people will appreciate something special or impressive, favour "special" and "collector"; for casual occasions favour "everyday" and "discovery" and keep the special bottles for later. If fewer than 3 fit, return fewer.
 Current year: ${YEAR}.`;
 
 // ---------- Claude calls ----------

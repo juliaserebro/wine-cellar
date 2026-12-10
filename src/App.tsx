@@ -59,7 +59,7 @@ export default function App() {
   const rated = useRef(false);
   useEffect(() => {
     if (DEMO || rated.current) return;
-    const todo = wines.filter((w) => w.price_tier == null && (w.producer || w.wine_name));
+    const todo = wines.filter((w) => (w.price_tier == null || !w.level) && (w.producer || w.wine_name));
     if (!todo.length) return;
     rated.current = true;
     rateWines(todo.slice(0, 60).map((w) => ({
@@ -67,7 +67,10 @@ export default function App() {
       appellation: w.appellation, region: w.region, country: w.country,
     })))
       .then(async ({ ratings }) => {
-        await Promise.all(ratings.map((r) => updateWine(r.id, { level: r.level, price_tier: r.price_tier, level_note: r.level_note })));
+        await Promise.all(ratings.map((r) => {
+          const w = todo.find((x) => x.id === r.id);
+          return updateWine(r.id, { level: w?.level ?? r.level, price_tier: w?.price_tier ?? r.price_tier, level_note: w?.level ? w.level_note : r.level_note });
+        }));
         if (ratings.length) reload();
       })
       .catch((e) => console.warn("rating failed", e));
