@@ -1,7 +1,7 @@
 # WINOW — Product Spec
 
 *Living document. Update it in the same change as any feature change (see "How to keep this spec current" at the end).*
-*Last updated: 10 Dec 2026 (evening).*
+*Last updated: 10 Dec 2026 (night).*
 
 ## 1. Purpose
 
@@ -18,7 +18,7 @@ It answers four questions:
 
 **User:** one owner, not a wine professional. They live in Israel and buy wine both in Israel and abroad. All wording in the app must be plain and say what to do. A newcomer opening the app should understand every label.
 
-**Name:** WINOW, from "wine" and "now" (and it hides "window", the drinking window). The wordmark is WI in ink and NOW in wine red, with the O drawn as a wine-glass stain ring. The app icon is not decided yet.
+**Name:** WINOW, from "wine" and "now" (and it hides "window", the drinking window). The wordmark is WI in ink and NOW in wine red, with the O drawn as a wine-glass stain ring. The app icon is the stain ring as a clock face on white, with a waiter's corkscrew (cork still on the worm) as the hands at about 10 past 10: it's time to open one.
 
 **Live app:** https://juliaserebro.github.io/wine-cellar/ (sign-in required; sign-ups are closed).
 
@@ -197,11 +197,9 @@ The Claude API key exists only as a Supabase secret, never in the app.
 - Bottles loaded from chat got their levels and windows from Claude's knowledge without a web search. Their Israeli prices are filled in by a background lookup when the app is opened.
 - There is no "tasted elsewhere" entry screen yet.
 - Quantity isn't tracked: two identical bottles are two rows.
-- The app icon is still the old one. A new icon will follow from the stain-ring O.
 
 ## 9. Open items and ideas
 
-- An app icon based on the stain-ring O.
 - A screen for logging wines tasted elsewhere.
 - Suggestions for moving bottles between fridges, such as long-term bottles that are now Drink soon.
 - A quantity field for duplicate bottles.
@@ -209,6 +207,8 @@ The Claude API key exists only as a Supabase secret, never in the app.
 
 ## 10. Changelog
 
+- **10 Dec 2026 (night)**
+  - New app icon: the stain-ring clock with corkscrew hands, on white.
 - **10 Dec 2026 (evening)**
   - New name WINOW, with the two-tone wordmark and the stain-ring O.
   - New look (design C, "wine label"): paper, ink, serif wine names, thin lines.

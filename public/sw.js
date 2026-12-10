@@ -1,6 +1,6 @@
 // Minimal service worker: caches the app shell so it opens instantly from the
 // home screen. Data always comes fresh from Supabase (never cached here).
-const CACHE = "cellar-v1";
+const CACHE = "cellar-v2";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html"])));
   self.skipWaiting();
