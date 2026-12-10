@@ -26,8 +26,8 @@ const TABS: { id: Tab; icon: React.ReactNode; label: string }[] = [
   { id: "cellar", icon: I("M4 4h16v16H4zM4 10h16M4 15h16M9 4v16M15 4v16"), label: "Cellar" },
   { id: "add", icon: I("M12 5v14M5 12h14"), label: "Add" },
   { id: "pick", icon: I("M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8 21h8"), label: "Pick" },
-  // The logo's W turned upside down: wine becomes mine.
-  { id: "mine", icon: I("M3 19 7 5l5 10 5-10 4 14"), label: "Mine" },
+  // A W (wine) over the label "Mine": my wines.
+  { id: "mine", icon: I("M3 5l4 14 5-10 5 10 4-14"), label: "Mine" },
 ];
 
 export default function App() {

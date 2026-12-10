@@ -177,3 +177,5 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .vc + .vc { border-left: 1px solid var(--line); }
 .vc-n { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 600; }
 .vc-l { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.mine-title { display: flex; align-items: baseline; }
+.flip-w { display: inline-block; font-family: "Outfit", var(--sans); font-weight: 500; transform: rotate(180deg) translateY(-0.04em); transform-origin: 50% 60%; margin-right: 0.02em; line-height: 1; }

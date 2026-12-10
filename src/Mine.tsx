@@ -1,6 +1,7 @@
 import type { Wine } from "./types";
 import { VERDICT_INFO, VERDICT_ORDER } from "./types";
 import { WineRow } from "./ui";
+import { WINE } from "./brand";
 
 const newestFirst = (a: Wine, b: Wine) => (b.consumed_date ?? "").localeCompare(a.consumed_date ?? "");
 
@@ -16,7 +17,8 @@ export function Mine({ wines, open, footer }: { wines: Wine[]; open: (w: Wine) =
 
   return (
     <section>
-      <h1>Mine</h1>
+      {/* The logo's W turned upside down, in wine red, becomes the M: wine becomes mine. */}
+      <h1 className="mine-title" aria-label="Mine"><span className="flip-w" style={{ color: WINE }} aria-hidden>W</span><span aria-hidden>ine</span></h1>
       <p className="subtitle">Your taste, built from how wines felt to you.</p>
       {rated.length === 0 ? (
         <p className="calm">Nothing rated yet. When you tap Drank it on a bottle, or add a wine you tasted somewhere, pick how it felt. Your favourites and patterns show up here.</p>

@@ -26,7 +26,7 @@ It answers four questions:
 
 The WINOW wordmark sits centred at the top of every screen, with a thin line under it. It stays in place while scrolling.
 
-The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Mine** (its icon is the logo's W turned upside down, an M: wine becomes mine). The tab bar always sits above the content.
+The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Mine** (its icon is a W, for wine, above the word Mine: my wines). The tab bar always sits above the content.
 
 ### 2.1 Now (home)
 - A **"Your next bottle"** card shows the number 1 bottle with its photo, deadline, level and serving temperature. **Open it** opens the bottle. **Another** steps to the next bottle in the list.
@@ -95,6 +95,7 @@ Adding keeps running if you switch tabs. A banner shows progress, and the Add bu
   - For special occasions it favours Special and Collector bottles. For casual ones it favours Everyday and Discovery.
 
 ### 2.7 Mine
+- The title's M is the logo's W turned upside down, in wine red: wine becomes mine.
 - The owner's own corner. Today: counts per verdict, "What you love in a wine" (the words tapped most on Wow and Loved wines), and the Wow and Loved list. Sign out is at the bottom.
 - The full taste profile (phase 3) will live here.
 
