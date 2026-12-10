@@ -69,7 +69,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .segmented button { flex: 1; background: transparent; color: var(--muted); padding: 9px 6px; font-size: 14px; font-weight: 500; border-radius: 11px; }
 .segmented button.on { background: var(--card-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 .filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
-.filters select { font-size: 14px; padding: 9px; }
+.filters select { font-size: 14px; padding: 9px; min-width: 0; width: 100%; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .chip { background: var(--card); color: var(--text); border: 1px solid var(--line); padding: 10px 15px; border-radius: 999px; font-weight: 500; }
@@ -89,7 +89,7 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .stars button.on { color: var(--gold); }
 .stars button:disabled { opacity: 1; font-size: 15px; padding: 0 1px; }
 
-.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: rgba(18, 10, 13, 0.88); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.tabs { z-index: 8; position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: rgba(18, 10, 13, 0.88); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .tabs button { flex: 1; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; padding: 9px 0 7px; border-radius: 0; }
 .tabs button.on { color: var(--gold); }
 .tabs svg { width: 24px; height: 24px; }

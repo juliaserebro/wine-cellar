@@ -21,3 +21,15 @@ export function place(w: { region: string | null; country: string | null }) {
   const name = w.region || w.country || "";
   return [f, name].filter(Boolean).join(" ");
 }
+
+/** Two-letter country code, e.g. "FR", or null if unknown. */
+export function countryCode(country: string | null | undefined): string | null {
+  return country ? CODES[country.trim().toLowerCase()] ?? null : null;
+}
+
+/** Region filter label: "FR · Beaujolais", or just "IL" when only the country is known. */
+export function regionLabel(w: { region: string | null; country: string | null }) {
+  const code = countryCode(w.country);
+  if (!w.region) return code ?? w.country ?? "";
+  return code ? `${code} · ${w.region}` : w.region;
+}
