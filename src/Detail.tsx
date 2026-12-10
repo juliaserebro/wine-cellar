@@ -33,13 +33,21 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
   const save = () => run(async () => {
     let patch: Partial<Wine> = { ...draft };
     // Vintage added or changed and the window isn't your own: look it up for the new vintage.
-    if (draft.vintage !== wine.vintage && draft.window_basis !== "manual") {
+    // Also when the vintage is there but the window is still missing (e.g. you re-typed the same year).
+    const needsWindow = draft.vintage != null && draft.window_to == null;
+    if ((draft.vintage !== wine.vintage || needsWindow) && draft.window_basis !== "manual" && !DEMO) {
       try {
         const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null });
         patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
               peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
               window_note: est.window_note ?? null, window_source: est.window_source ?? null };
-      } catch { /* demo mode or AI error: save without a new window */ }
+      } catch (e) {
+        // Save the edit anyway, then show why the window couldn't be found.
+        delete (patch as Partial<Wine> & { id?: string }).id;
+        delete patch.created_at;
+        await updateWine(wine.id, patch);
+        throw new Error(`Saved, but couldn't find a drinking window: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
     delete (patch as Partial<Wine> & { id?: string }).id;
     delete patch.created_at;
@@ -129,7 +137,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
             <h2>Edit</h2>
             <WineForm wine={draft} onChange={setDraft} missing={wine.vintage == null && wine.window_to == null ? ["vintage"] : []} />
             <div className="actions">
-              <button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+              <button onClick={save} disabled={busy}>{busy ? "Saving… (finding the window takes up to a minute)" : "Save"}</button>
               <button className="secondary" onClick={() => setMode("view")}>Back</button>
             </div>
           </>
