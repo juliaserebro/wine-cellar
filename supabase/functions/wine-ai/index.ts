@@ -176,8 +176,8 @@ async function research(content: Block[]): Promise<string> {
       system: RESEARCH_SYSTEM,
       output_config: { effort: "low" },
       tools: [
-        { type: "web_search_20260318", name: "web_search", max_uses: 5 },
-        { type: "web_fetch_20260318", name: "web_fetch", max_uses: 3 },
+        { type: "web_search_20260318", name: "web_search", max_uses: 3 },
+        { type: "web_fetch_20260318", name: "web_fetch", max_uses: 2, max_content_tokens: 6000 },
       ],
       messages,
     });
@@ -273,7 +273,7 @@ async function saveBottlePhoto(pages: string[], wine: Record<string, unknown>, s
       if (!res.ok) return;
       const html = (await res.text()).slice(0, 600_000);
       for (const url of imageCandidates(html, page)) {
-        if (seen.has(url) || images.length >= 8) continue;
+        if (seen.has(url) || images.length >= 5) continue;
         seen.add(url);
         try {
           const img = await fetch(url, { signal: AbortSignal.timeout(8000) });
