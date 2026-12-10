@@ -1,0 +1,51 @@
+import type { Wine } from "./types";
+import { WineRow } from "./ui";
+import { HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
+
+export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples: () => void }) {
+  const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
+  const urgent = inFridge
+    .filter((w) => HOME_STAGES.includes(stageOf(w)))
+    .sort((a, b) => STAGE_INFO[stageOf(a)].urgency - STAGE_INFO[stageOf(b)].urgency || (a.window_to ?? 0) - (b.window_to ?? 0));
+  const needsInfo = inFridge.filter((w) => stageOf(w) === "unknown");
+
+  if (inFridge.length === 0) {
+    return (
+      <section>
+        <h1>Drink soon</h1>
+        <p>Your fridges are empty. Add a bottle with the + tab.</p>
+        <button className="secondary" onClick={onLoadSamples}>Load the 5 sample bottles</button>
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <h1>Drink soon</h1>
+      {urgent.length === 0 ? (
+        <p className="calm">Nothing urgent. All {inFridge.length} bottles have time left.</p>
+      ) : (
+        HOME_STAGES.map((stage) => {
+          const list = urgent.filter((w) => stageOf(w) === stage);
+          if (!list.length) return null;
+          return (
+            <div key={stage} className="group">
+              <h2 style={{ color: STAGE_INFO[stage].color }}>
+                {STAGE_INFO[stage].label} <span className="count">{list.length}</span>
+              </h2>
+              {list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+            </div>
+          );
+        })
+      )}
+      {needsInfo.length > 0 && (
+        <div className="group">
+          <h2 style={{ color: STAGE_INFO.unknown.color }}>Needs info <span className="count">{needsInfo.length}</span></h2>
+          <p className="muted small">No drinking window yet, usually because the vintage is missing. Tap to fill it in.</p>
+          {needsInfo.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+        </div>
+      )}
+      <p className="muted small footnote">{inFridge.length} bottles in your fridges. Windows are estimates unless you set them.</p>
+    </section>
+  );
+}

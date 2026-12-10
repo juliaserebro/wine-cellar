@@ -1,0 +1,108 @@
+import { useState } from "react";
+import type { NewWine, Wine } from "./types";
+import { COLOR_LABEL, STATUS_LABEL, wineTitle } from "./types";
+import { deleteWine, estimateWine, updateWine } from "./data";
+import { Photo, StageBadge, Stars } from "./ui";
+import { WineForm } from "./WineForm";
+import { windowText } from "./windows";
+
+type Mode = "view" | "drink" | "edit";
+
+export function Detail({ wine, close, changed }: { wine: Wine; close: () => void; changed: () => void }) {
+  const [mode, setMode] = useState<Mode>("view");
+  const [rating, setRating] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState<NewWine>(wine);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const inFridge = wine.status === "short_term" || wine.status === "long_term";
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setErr(null);
+    try { await fn(); changed(); close(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+
+  const drink = () => run(() => updateWine(wine.id, {
+    status: "drunk", rating, note: note.trim() || null, consumed_date: new Date().toISOString().slice(0, 10),
+  }));
+
+  const move = () => run(() => updateWine(wine.id, { status: wine.status === "short_term" ? "long_term" : "short_term" }));
+
+  const save = () => run(async () => {
+    let patch: Partial<Wine> = { ...draft };
+    // Vintage added or changed and the window is still Claude's: ask for a fresh estimate.
+    if (draft.vintage !== wine.vintage && draft.window_basis === "estimate") {
+      try {
+        const { wine: est } = await estimateWine({ ...draft, window_from: null, window_to: null });
+        patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
+          peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_note: est.window_note ?? null,
+          description: draft.description || est.description || null };
+      } catch { /* demo mode or AI error: save without a new estimate */ }
+    }
+    delete (patch as Partial<Wine> & { id?: string }).id;
+    delete patch.created_at;
+    await updateWine(wine.id, patch);
+  });
+
+  const remove = () => {
+    if (confirm("Delete this wine for good? (Use “Drank it” to keep it in your log.)")) run(() => deleteWine(wine.id));
+  };
+
+  return (
+    <div className="sheet-backdrop" onClick={close}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="close" onClick={close} aria-label="Close">✕</button>
+        {mode === "view" && (
+          <>
+            <Photo path={wine.photo_path} className="hero" />
+            <h2>{wineTitle(wine)}</h2>
+            <p className="muted">
+              {[wine.vintage ?? "Vintage unknown", wine.color ? COLOR_LABEL[wine.color] : null, wine.grapes.join(", ")].filter(Boolean).join(" · ")}
+            </p>
+            <p className="muted">{[wine.appellation, wine.region, wine.country].filter(Boolean).join(", ")}</p>
+            {inFridge && <p><StageBadge wine={wine} /> <span className="muted small">{windowText(wine)}</span></p>}
+            {wine.window_note && wine.window_basis === "estimate" && <p className="muted small">{wine.window_note}</p>}
+            {wine.description && <p>{wine.description}</p>}
+            {!inFridge && (
+              <div>
+                <Stars value={wine.rating} />
+                <p className="muted small">{STATUS_LABEL[wine.status]} {wine.consumed_date ?? ""}{wine.consumed_where ? ` · ${wine.consumed_where}` : ""}</p>
+                {wine.note && <p>{wine.note}</p>}
+              </div>
+            )}
+            {inFridge && <p className="muted small">{STATUS_LABEL[wine.status]}{wine.price_paid ? ` · paid ${wine.price_paid}` : ""}{wine.where_bought ? ` · from ${wine.where_bought}` : ""}</p>}
+            <div className="actions">
+              {inFridge && <button onClick={() => setMode("drink")}>Drank it</button>}
+              {inFridge && <button className="secondary" onClick={move} disabled={busy}>Move to {wine.status === "short_term" ? "long-term" : "short-term"}</button>}
+              <button className="secondary" onClick={() => setMode("edit")}>Edit</button>
+              <button className="danger" onClick={remove} disabled={busy}>Delete</button>
+            </div>
+          </>
+        )}
+        {mode === "drink" && (
+          <>
+            <h2>How was it?</h2>
+            <p className="muted">{wineTitle(wine)} {wine.vintage ?? ""}</p>
+            <Stars value={rating} onChange={setRating} />
+            <textarea rows={3} placeholder="Short note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="actions">
+              <button onClick={drink} disabled={busy}>Save to log</button>
+              <button className="secondary" onClick={() => setMode("view")}>Back</button>
+            </div>
+          </>
+        )}
+        {mode === "edit" && (
+          <>
+            <h2>Edit</h2>
+            <WineForm wine={draft} onChange={setDraft} missing={wine.vintage == null && wine.window_to == null ? ["vintage"] : []} />
+            <div className="actions">
+              <button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+              <button className="secondary" onClick={() => setMode("view")}>Back</button>
+            </div>
+          </>
+        )}
+        {err && <p className="error">{err}</p>}
+      </div>
+    </div>
+  );
+}
