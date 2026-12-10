@@ -2,15 +2,17 @@ import type { Wine } from "./types";
 
 export type Stage = "too_young" | "approaching" | "ready" | "at_peak" | "drink_soon" | "past_peak" | "unknown";
 
-export const STAGE_INFO: Record<Stage, { label: string; color: string; urgency: number }> = {
-  past_peak:   { label: "Past peak",   color: "#b3261e", urgency: 0 },
-  drink_soon:  { label: "Drink soon",  color: "#e8710a", urgency: 1 },
-  at_peak:     { label: "At peak",     color: "#2e7d32", urgency: 2 },
-  ready:       { label: "Ready",       color: "#1565c0", urgency: 3 },
-  approaching: { label: "Approaching", color: "#7b5ea7", urgency: 4 },
-  too_young:   { label: "Too young",   color: "#757575", urgency: 5 },
-  unknown:     { label: "Needs info",  color: "#9e9e9e", urgency: 6 },
+export const STAGE_INFO: Record<Stage, { label: string; color: string; urgency: number; meaning: string }> = {
+  past_peak:   { label: "Past peak",   color: "#b3261e", urgency: 0, meaning: "Beyond its window. Probably fading, so open it now and enjoy what's left." },
+  drink_soon:  { label: "Drink soon",  color: "#e8710a", urgency: 1, meaning: "Last year or so of its window. Still good, but open it soon." },
+  at_peak:     { label: "At peak",     color: "#2e7d32", urgency: 2, meaning: "The best time to drink it. It won't get better from here." },
+  ready:       { label: "Ready",       color: "#1565c0", urgency: 3, meaning: "Good to drink now, but it should still improve if you wait." },
+  approaching: { label: "Approaching", color: "#7b5ea7", urgency: 4, meaning: "Its window opens next year. Better to wait a little." },
+  too_young:   { label: "Too young",   color: "#757575", urgency: 5, meaning: "Not ready yet. Leave it in the long-term fridge." },
+  unknown:     { label: "Needs info",  color: "#9e9e9e", urgency: 6, meaning: "No drinking window yet, usually because the vintage is missing." },
 };
+
+export const STAGE_ORDER: Stage[] = ["too_young", "approaching", "ready", "at_peak", "drink_soon", "past_peak"];
 
 /** Stages shown on the home screen, most urgent first. */
 export const HOME_STAGES: Stage[] = ["past_peak", "drink_soon", "at_peak"];

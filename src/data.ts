@@ -125,8 +125,8 @@ async function ai<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export function readLabels(imageBase64: string) {
-  return ai<{ wines: LabelResult[] }>({ action: "read_labels", image_base64: imageBase64, media_type: "image/jpeg" });
+export function readLabels(imageBase64: string, width: number, height: number) {
+  return ai<{ wines: LabelResult[] }>({ action: "read_labels", image_base64: imageBase64, media_type: "image/jpeg", width, height });
 }
 
 /** Web lookup for one wine. With wantPhoto, also finds and stores a clean bottle photo. */

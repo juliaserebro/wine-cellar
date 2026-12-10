@@ -3,7 +3,7 @@ import { errMsg } from "./errors";
 import type { LabelResult, NewWine, Status } from "./types";
 import { emptyWine, wineTitle } from "./types";
 import { DEMO, insertWines, readLabels, researchWine, uploadPhoto } from "./data";
-import { shrinkPhoto } from "./image";
+import { cropBox, shrinkPhoto } from "./image";
 import { Photo, Stars } from "./ui";
 import { WineForm } from "./WineForm";
 
@@ -28,15 +28,16 @@ export function AddFlow({ done, onState }: { done: () => void; onState: (s: "idl
     if (!file) return;
     setErr(null); setStep("reading");
     try {
-      const { blob, base64 } = await shrinkPhoto(file);
-      const [path, result] = await Promise.all([
-        uploadPhoto(blob),
-        DEMO ? Promise.resolve({ wines: [] as LabelResult[] }) : readLabels(base64),
-      ]);
-      const found = result.wines.map((r): Item => {
-        const { position, missing, label_text, ...rest } = r;
+      const { blob, base64, canvas } = await shrinkPhoto(file);
+      const result = DEMO ? { wines: [] as LabelResult[] } : await readLabels(base64, canvas.width, canvas.height);
+      // Your own photo, cut down to each bottle.
+      const found = await Promise.all(result.wines.map(async (r): Promise<Item> => {
+        const { position, missing, label_text, box, ...rest } = r;
+        const own = box ? await cropBox(canvas, box) : blob;
+        const path = await uploadPhoto(own);
         return { wine: { ...emptyWine(), ...rest, grapes: rest.grapes ?? [], photo_path: path }, missing, include: true, position, label_text };
-      });
+      }));
+      const path = found.length === 0 ? await uploadPhoto(blob) : null;
       if (found.length === 0) {
         setErr(DEMO ? "Demo mode: label reading is off until Supabase is connected. Fill in the details by hand." : "No label found in that photo. Fill in the details by hand, or try a closer photo.");
         setItems([{ wine: { ...emptyWine(), photo_path: path }, missing: [], include: true }]);

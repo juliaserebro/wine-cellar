@@ -110,3 +110,7 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .add-banner { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; background: var(--card-2); color: var(--gold-2); border: 1px solid var(--gold); font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(201,163,90,0.7); } 50% { box-shadow: 0 0 0 8px rgba(201,163,90,0); } }
 .circle.pulse { animation: pulse 1.4s infinite; }
+.legend { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.legend summary { color: var(--gold); font-weight: 500; cursor: pointer; }
+.legend p { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+.stage-meaning { color: var(--text); background: var(--card); border-radius: 10px; padding: 8px 10px; }

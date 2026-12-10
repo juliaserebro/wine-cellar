@@ -45,9 +45,15 @@ const labelsSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["position", "label_text", "producer", "wine_name", "vintage", "region"],
+        required: ["position", "label_text", "producer", "wine_name", "vintage", "region", "box"],
         properties: {
           position: { type: "string" },
+          box: {
+            type: "object",
+            additionalProperties: false,
+            required: ["x", "y", "width", "height"],
+            properties: { x: { type: "integer" }, y: { type: "integer" }, width: { type: "integer" }, height: { type: "integer" } },
+          },
           label_text: { type: "string" },
           producer: str,
           wine_name: str,
@@ -108,7 +114,8 @@ const pickSchema = {
 const LABELS_SYSTEM = `You read wine labels from a photo for a personal cellar app.
 The photo may show one bottle or a whole fridge shelf. Return one entry per bottle whose label you can see, left to right (or top to bottom), with "position" like "2nd from left".
 Copy only what is printed: producer, wine name, region, and vintage. vintage must be null unless the year is clearly printed on this bottle's label or neck. Never guess the vintage.
-"label_text" = the main words you can read on the label, verbatim.`;
+"label_text" = the main words you can read on the label, verbatim.
+"box" = the whole bottle (neck to base, including the full label) in absolute pixel coordinates of this image: x,y of the top-left corner, then width and height.`;
 
 const RESEARCH_SYSTEM = `You are a wine researcher filling in a cellar record for one bottle. Use web search to identify the exact wine (producer + cuvée) and find what the label does not show.
 Find and report:
@@ -116,7 +123,7 @@ Find and report:
 - grapes: the actual varieties for this cuvée (from the producer, importer or a retailer tech sheet). If only the appellation rules are known, give the typical varieties and say so.
 - a 1-2 sentence description of the style
 - drinking window for this vintage: look for the producer's, an importer's, a retailer's or a critic's drinking recommendation. If you find one, quote the years and give the exact URL. If you find none, give your own estimate from producer, appellation, vintage and style, and say clearly it is an estimate.
-- product pages: 1-3 URLs of pages about this exact wine (producer site first, then retailers) that are likely to show a clean bottle photo.
+- product pages: 3-5 URLs of pages about this exact cuvée that show a bottle photo: online wine shops and the producer's page for this specific wine (not the producer's home page).
 Rules: never invent sources, URLs, scores or quotes; only give URLs that appeared in your search results. Do not change the vintage you are given; if it is unknown, research the wine in general and give no window.
 Current year: ${YEAR}. Be concise.`;
 
@@ -218,41 +225,97 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
   }
 
   let stock_photo_path: string | null = null;
-  if (sb && userId) stock_photo_path = await saveBottlePhoto(details.product_pages ?? [], sb, userId);
+  if (sb && userId) stock_photo_path = await saveBottlePhoto(details.product_pages ?? [], details, sb, userId);
   delete details.product_pages;
 
   return { ...details, vintage: known.vintage ?? null, stock_photo_path };
 }
 
-// ---------- bottle photo from a product page ----------
+// ---------- bottle photo from product pages ----------
 
-async function saveBottlePhoto(pages: string[], sb: SupabaseClient, userId: string): Promise<string | null> {
-  for (const page of pages.slice(0, 3)) {
+const pickPhotoSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["best", "reason"],
+  properties: { best: { anyOf: [{ type: "integer" }, { type: "null" }] }, reason: { type: "string" } },
+};
+
+function toBase64(bytes: Uint8Array) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Image URLs on a product page: og/twitter image first, then likely product images. */
+function imageCandidates(html: string, page: string): string[] {
+  const out: string[] = [];
+  const add = (u?: string) => {
+    if (!u || u.startsWith("data:")) return;
+    try { out.push(new URL(u.replace(/&amp;/g, "&"), page).toString()); } catch { /* bad URL */ }
+  };
+  for (const re of [
+    /<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]+content=["']([^"']+)["']/gi,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/gi,
+  ]) for (const m of html.matchAll(re)) add(m[1]);
+  for (const m of html.matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["'][^>]*>/gi)) {
+    if (/product|bottle|wine|vin|packshot|catalog|media/i.test(m[0]) && !/logo|icon|sprite|banner|flag/i.test(m[0])) add(m[1]);
+  }
+  return [...new Set(out)].slice(0, 4);
+}
+
+/** Finds candidate bottle images, lets Claude pick the one that really shows this wine's bottle, stores it. */
+async function saveBottlePhoto(pages: string[], wine: Record<string, unknown>, sb: SupabaseClient, userId: string): Promise<string | null> {
+  const images: { bytes: Uint8Array; type: string }[] = [];
+  const seen = new Set<string>();
+  await Promise.all(pages.slice(0, 5).map(async (page) => {
     try {
       const res = await fetch(page, { headers: { "User-Agent": "Mozilla/5.0 (cellar app)" }, signal: AbortSignal.timeout(8000) });
-      if (!res.ok) continue;
-      const html = (await res.text()).slice(0, 400_000);
-      const m =
-        html.match(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) ||
-        html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ||
-        html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-      if (!m) continue;
-      const imgUrl = new URL(m[1].replace(/&amp;/g, "&"), page).toString();
-      const img = await fetch(imgUrl, { signal: AbortSignal.timeout(8000) });
-      const type = img.headers.get("content-type") ?? "";
-      if (!img.ok || !type.startsWith("image/")) continue;
-      const bytes = new Uint8Array(await img.arrayBuffer());
-      if (bytes.length < 3000 || bytes.length > 5_000_000) continue;
-      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
-      const path = `${userId}/bottle-${crypto.randomUUID()}.${ext}`;
-      const { error } = await sb.storage.from("labels").upload(path, bytes, { contentType: type });
-      if (!error) return path;
-      console.error("upload failed", error);
+      if (!res.ok) return;
+      const html = (await res.text()).slice(0, 600_000);
+      for (const url of imageCandidates(html, page)) {
+        if (seen.has(url) || images.length >= 8) continue;
+        seen.add(url);
+        try {
+          const img = await fetch(url, { signal: AbortSignal.timeout(8000) });
+          const type = (img.headers.get("content-type") ?? "").split(";")[0];
+          if (!img.ok || !["image/jpeg", "image/png", "image/webp"].includes(type)) continue;
+          const bytes = new Uint8Array(await img.arrayBuffer());
+          if (bytes.length < 8000 || bytes.length > 4_000_000) continue;
+          images.push({ bytes, type });
+        } catch { /* skip image */ }
+      }
     } catch (e) {
-      console.error("bottle photo failed for", page, e);
+      console.error("page failed", page, e);
     }
+  }));
+  if (images.length === 0) return null;
+
+  const content: Block[] = [];
+  images.forEach((im, i) => {
+    content.push({ type: "text", text: `Image ${i}:` });
+    content.push({ type: "image", source: { type: "base64", media_type: im.type as "image/jpeg", data: toBase64(im.bytes) } });
+  });
+  content.push({
+    type: "text",
+    text: `Wine: ${JSON.stringify({ producer: wine.producer, wine_name: wine.wine_name, color: wine.color })}
+Which image is a clear product photo of a bottle of THIS wine (same producer and cuvée, label visible)? A different vintage is fine. Reject logos, estate or vineyard photos, people, several different wines, and other cuvées from the same producer. Answer with its number, or null if none qualifies.`,
+  });
+  let best: number | null = null;
+  try {
+    const r = await askJSON("You check product photos for a wine cellar app. Be strict.", content, pickPhotoSchema, "low");
+    best = typeof r.best === "number" && r.best >= 0 && r.best < images.length ? r.best : null;
+    console.log("photo pick", r);
+  } catch (e) {
+    console.error("photo check failed", e);
   }
-  return null;
+  if (best == null) return null;
+
+  const im = images[best];
+  const ext = im.type === "image/png" ? "png" : im.type === "image/webp" ? "webp" : "jpg";
+  const path = `${userId}/bottle-${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from("labels").upload(path, im.bytes, { contentType: im.type });
+  if (error) { console.error("upload failed", error); return null; }
+  return path;
 }
 
 // ---------- handler ----------
@@ -281,20 +344,21 @@ Deno.serve(async (req) => {
     if (body.action === "read_labels") {
       const media_type = ["image/jpeg", "image/png", "image/webp"].includes(body.media_type) ? body.media_type : "image/jpeg";
       const image = { data: String(body.image_base64), media_type };
+      const size = body.width && body.height ? `This image is ${body.width} x ${body.height} pixels. ` : "";
       const { bottles } = await askJSON(
         LABELS_SYSTEM,
         [
           { type: "image", source: { type: "base64", media_type, data: image.data } },
-          { type: "text", text: "Read every wine label in this photo." },
+          { type: "text", text: `${size}Read every wine label in this photo.` },
         ],
         labelsSchema,
         "low",
       );
       const wines = await Promise.all(
         (bottles as Wine[]).slice(0, 8).map(async (b) => {
-          const { position, label_text, ...known } = b;
+          const { position, label_text, box, ...known } = b;
           const details = await lookUp(known, image, sb, userId);
-          return { ...details, position, label_text, missing: known.vintage == null ? ["vintage"] : [] };
+          return { ...details, position, label_text, box, missing: known.vintage == null ? ["vintage"] : [] };
         }),
       );
       return json({ wines });

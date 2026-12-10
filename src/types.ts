@@ -54,6 +54,7 @@ export interface LabelResult {
   window_source: string | null;
   stock_photo_path: string | null;
   position: string;
+  box: { x: number; y: number; width: number; height: number } | null;
   missing: string[];
   label_text: string;
 }

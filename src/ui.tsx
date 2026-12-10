@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Wine } from "./types";
 import { COLOR_LABEL, wineTitle } from "./types";
 import { photoUrl } from "./data";
-import { STAGE_INFO, stageOf, windowText } from "./windows";
+import { STAGE_INFO, STAGE_ORDER, stageOf, windowText } from "./windows";
+import { place } from "./flags";
 
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
@@ -36,7 +37,7 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
       <div className="wine-row-text">
         <div className="wine-title">{wineTitle(wine)}</div>
         <div className="meta">
-          {[wine.vintage ?? "Vintage?", wine.color ? COLOR_LABEL[wine.color] : null, wine.region || wine.country].filter(Boolean).join(" · ")}
+          {[wine.vintage ?? "Vintage?", wine.color ? COLOR_LABEL[wine.color] : null, place(wine)].filter(Boolean).join(" · ")}
         </div>
         <div className="window">{windowText(wine)}</div>
         {extra}
@@ -55,5 +56,19 @@ export function Stars({ value, onChange }: { value: number | null; onChange?: (n
         </button>
       ))}
     </span>
+  );
+}
+
+/** Explains what each window stage means, in drinking order. */
+export function StageLegend() {
+  return (
+    <details className="legend">
+      <summary>What do the stages mean?</summary>
+      {STAGE_ORDER.map((s) => (
+        <p key={s}>
+          <span className="badge" style={{ background: STAGE_INFO[s].color }}>{STAGE_INFO[s].label}</span> {STAGE_INFO[s].meaning}
+        </p>
+      ))}
+    </details>
   );
 }

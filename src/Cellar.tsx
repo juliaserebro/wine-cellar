@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Color, Status, Wine } from "./types";
 import { COLOR_LABEL } from "./types";
-import { WineRow } from "./ui";
+import { StageLegend, WineRow } from "./ui";
 import { STAGE_INFO, stageOf, type Stage } from "./windows";
 
 export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void }) {
@@ -46,6 +46,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
         </select>
       </div>
       {list.length === 0 ? <p className="muted">No bottles match.</p> : list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+      <StageLegend />
     </section>
   );
 }

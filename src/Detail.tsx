@@ -5,7 +5,8 @@ import { COLOR_LABEL, STATUS_LABEL, wineTitle } from "./types";
 import { DEMO, deleteWine, researchWine, updateWine } from "./data";
 import { Photo, StageBadge, Stars } from "./ui";
 import { WineForm } from "./WineForm";
-import { windowText } from "./windows";
+import { STAGE_INFO, stageOf, windowText } from "./windows";
+import { flag } from "./flags";
 
 type Mode = "view" | "drink" | "edit";
 
@@ -79,8 +80,9 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
             <p className="muted">
               {[wine.vintage ?? "Vintage unknown", wine.color ? COLOR_LABEL[wine.color] : null, wine.grapes.join(", ")].filter(Boolean).join(" · ")}
             </p>
-            <p className="muted">{[wine.appellation, wine.region, wine.country].filter(Boolean).join(", ")}</p>
+            <p className="muted">{flag(wine.country)} {[wine.appellation, wine.region, wine.country].filter(Boolean).join(", ")}</p>
             {inFridge && <p><StageBadge wine={wine} /> <span className="muted small">{windowText(wine)}</span></p>}
+            {inFridge && <p className="small stage-meaning">{STAGE_INFO[stageOf(wine)].meaning}</p>}
             {wine.window_note && wine.window_basis !== "manual" && (
               <p className="muted small">
                 {wine.window_note}

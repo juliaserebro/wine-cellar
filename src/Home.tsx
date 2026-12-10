@@ -1,5 +1,5 @@
 import type { Wine } from "./types";
-import { WineRow } from "./ui";
+import { StageLegend, WineRow } from "./ui";
 import { HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
 
 export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples?: () => void }) {
@@ -47,6 +47,7 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
           {needsInfo.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
         </div>
       )}
+      <StageLegend />
       <p className="muted small footnote">{inFridge.length} bottles in your fridges. Windows are estimates unless you set them.</p>
     </section>
   );
