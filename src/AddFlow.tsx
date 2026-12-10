@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { LabelResult, NewWine, Status, Wine } from "./types";
 import { emptyWine, wineTitle } from "./types";
-import { DEMO, insertWines, readLabels, uploadPhoto } from "./data";
+import { DEMO, TOUR, insertWines, readLabels, uploadPhoto } from "./data";
 import { cropBox, shrinkPhoto } from "./image";
 import { Photo } from "./ui";
 import { emptyRating, RateForm, ratingPatch, type Rating } from "./rate";
@@ -38,7 +38,7 @@ export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onSt
       }));
       const path = found.length === 0 ? await uploadPhoto(blob) : null;
       if (found.length === 0) {
-        setErr(DEMO ? "Demo mode: label reading is off until Supabase is connected. Fill in the details by hand." : "No label found in that photo. Fill in the details by hand, or try a closer photo.");
+        setErr(TOUR ? "Claude is switched off in the show-around, so it can't read labels. Fill in the details by hand to try it." : DEMO ? "Demo mode: label reading is off until Supabase is connected. Fill in the details by hand." : "No label found in that photo. Fill in the details by hand, or try a closer photo.");
         setItems([{ wine: { ...emptyWine(), photo_path: path }, missing: [], include: true }]);
       } else {
         setItems(found);

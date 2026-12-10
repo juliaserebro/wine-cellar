@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
-import { DEMO, deleteWine, priceWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
+import { DEMO, TOUR, deleteWine, priceWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
 import { SEED } from "./seed";
 import { Home } from "./Home";
 import { Cellar } from "./Cellar";
@@ -150,11 +150,12 @@ export default function App() {
     <DeleteContext.Provider value={requestDelete}>
     <div className="app">
       <header className="masthead"><Wordmark size={19} id="wm-top" /></header>
-      {DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
+      {TOUR ? <div className="demo-bar">Show-around: a copy of this cellar. Tap and try anything; changes stay on your phone. Claude is off.</div>
+        : DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
       <main>
         {err && <p className="error" onClick={() => setErr(null)}>{err}</p>}
         {finding > 0 && <p className="notice">Finding the drinking window for {finding} bottle{finding === 1 ? "" : "s"}…</p>}
-        {tab === "home" && <Home wines={shown} open={setOpen} onLoadSamples={DEMO ? loadSamples : undefined} />}
+        {tab === "home" && <Home wines={shown} open={setOpen} onLoadSamples={DEMO && !TOUR ? loadSamples : undefined} />}
         {tab === "cellar" && <Cellar wines={shown} open={setOpen} />}
         {/* Kept mounted while you look at other tabs, so a photo being read isn't cancelled. */}
         <div hidden={tab !== "add"}>
@@ -171,7 +172,7 @@ export default function App() {
         )}
         {tab === "pick" && <Picker wines={shown} open={setOpen} />}
         {tab === "mine" && (
-          <Mine wines={shown} open={setOpen} footer={!DEMO && <button className="link" onClick={() => signOut()}>Sign out</button>} />
+          <Mine wines={shown} open={setOpen} canShare={!DEMO} footer={!DEMO && <button className="link" onClick={() => signOut()}>Sign out</button>} />
         )}
       </main>
       <nav className="tabs">
