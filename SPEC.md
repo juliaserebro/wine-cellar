@@ -230,6 +230,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **10 Dec 2026 (late night)**
+  - Icon links use the full address, so the home-screen icon loads whichever address the app was opened from.
   - Icon files renamed (winow-icon-*.png) so iPhone fetches the new icon instead of a cached or missing one.
   - Show-around link for friends and recruiters, with an "Update the share copy" button in Mine (migration 014 adds the public `share` bucket).
   - The logo bar starts lower, clear of the phone's status bar.
