@@ -3,6 +3,7 @@ import type { Wine } from "./types";
 import { wineTitle } from "./types";
 import { Photo } from "./ui";
 import { LevelBadge, StageLegend, WineRow } from "./ui";
+import { serveTips } from "./serve";
 import { byUrgency, drinkByText, HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
 
 export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples?: () => void }) {
@@ -37,6 +38,7 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
             <div className="next-title">{wineTitle(next)}{next.vintage ? ` ${next.vintage}` : ""}</div>
             <div className="muted small">{drinkByText(next)}</div>
             <LevelBadge wine={next} />
+            {serveTips(next)[0] && <div className="serve-line">Serve: {serveTips(next)[0].text.split(". ")[0].toLowerCase()}.</div>}
             <div className="next-actions">
               <button onClick={() => open(next)}>Open it</button>
               {urgent.length > 1 && <button className="secondary" onClick={() => setPick((n) => n + 1)}>Another</button>}
