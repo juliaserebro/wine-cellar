@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Wine } from "./types";
 import { wineTitle } from "./types";
 import { Photo } from "./ui";
-import { Wordmark } from "./brand";
 import { LevelBadge, StageLegend, WineRow } from "./ui";
 import { byUrgency, drinkByText, HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
 
@@ -19,7 +18,6 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
   if (inFridge.length === 0) {
     return (
       <section>
-        <Wordmark id="wm-home" />
         <h1>Now</h1>
         <p className="calm">Your fridges are empty. Tap + to add your first bottles.</p>
         {onLoadSamples && <button className="secondary" onClick={onLoadSamples}>Load the 5 sample bottles</button>}
@@ -29,7 +27,6 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
 
   return (
     <section>
-      <Wordmark id="wm-home" />
       <h1>Now</h1>
       <p className="subtitle">{urgent.length ? `${urgent.length} bottle${urgent.length === 1 ? "" : "s"} to open before they fade, numbered from the one to open first.` : "Bottles to open before they fade."}</p>
       {next && (

@@ -148,6 +148,7 @@ export default function App() {
   return (
     <DeleteContext.Provider value={requestDelete}>
     <div className="app">
+      <header className="masthead"><Wordmark size={19} id="wm-top" /></header>
       {DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
       <main>
         {err && <p className="error" onClick={() => setErr(null)}>{err}</p>}

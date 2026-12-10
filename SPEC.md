@@ -1,7 +1,7 @@
 # WINOW — Product Spec
 
 *Living document. Update it in the same change as any feature change (see "How to keep this spec current" at the end).*
-*Last updated: 10 Dec 2026 (evening).*
+*Last updated: 10 Dec 2026 (night).*
 
 ## 1. Purpose
 
@@ -18,16 +18,17 @@ It answers four questions:
 
 **User:** one owner, not a wine professional. They live in Israel and buy wine both in Israel and abroad. All wording in the app must be plain and say what to do. A newcomer opening the app should understand every label.
 
-**Name:** WINOW, from "wine" and "now" (and it hides "window", the drinking window). The wordmark is WI in ink and NOW in wine red, with the O drawn as a wine-glass stain ring. The app icon is not decided yet.
+**Name:** WINOW, from "wine" and "now" (and it hides "window", the drinking window). The wordmark is WI in ink and NOW in wine red, with the O drawn as a wine-glass stain ring. The app icon is the stain ring as a clock face on white, with a waiter's corkscrew (cork still on the worm) as the hands at about 10 past 10: it's time to open one.
 
 **Live app:** https://juliaserebro.github.io/wine-cellar/ (sign-in required; sign-ups are closed).
 
 ## 2. Screens
 
+The WINOW wordmark sits centred at the top of every screen, with a thin line under it. It stays in place while scrolling.
+
 The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Log**. The tab bar always sits above the content.
 
 ### 2.1 Now (home)
-- The WINOW wordmark sits at the top of the main screens.
 - A **"Your next bottle"** card shows the number 1 bottle with its photo, deadline and level. **Open it** opens the bottle. **Another** steps to the next bottle in the list.
 - Shows bottles from both fridges that need attention, grouped by stage in this order: **Past peak**, **Drink soon**, **At peak**.
 - Bottles are **numbered 1, 2, 3…** in the order to open them. The order is: stage first, then the deadline, then the end of the peak.
@@ -145,7 +146,7 @@ How they look: the level is bold, with a small drawn mark: none for Everyday, a 
 - Paper background (#f3eee5), ink text (#1d1a17), wine red accent (#7b1e34), gold for Special and Collector (#a77b1f).
 - Wine names and headings in Fraunces (serif). Body text in Inter. The wordmark in Outfit. Fonts load from Google Fonts.
 - Thin ink lines instead of boxes. Square buttons, solid ink for the main action, outlined for the rest.
-- Stage colours follow urgency, the redder the sooner: Past peak deep red, Drink soon red, At peak orange, Best to wait green, Needs info grey. Stage badges are light tinted pills with coloured text.
+- Stage colours: red means open it (Past peak deep red, Drink soon red), green means go, it is at its best (At peak), orange means not yet (Best to wait). Needs info is grey. Stage badges are light tinted pills with coloured text.
 
 ## 5. Data model (Supabase table `wines`, one row per bottle)
 
@@ -196,11 +197,9 @@ The Claude API key exists only as a Supabase secret, never in the app.
 - Bottles loaded from chat got their levels and windows from Claude's knowledge without a web search. Their Israeli prices are filled in by a background lookup when the app is opened.
 - There is no "tasted elsewhere" entry screen yet.
 - Quantity isn't tracked: two identical bottles are two rows.
-- The app icon is still the old one. A new icon will follow from the stain-ring O.
 
 ## 9. Open items and ideas
 
-- An app icon based on the stain-ring O.
 - A screen for logging wines tasted elsewhere.
 - Suggestions for moving bottles between fridges, such as long-term bottles that are now Drink soon.
 - A quantity field for duplicate bottles.
@@ -208,13 +207,16 @@ The Claude API key exists only as a Supabase secret, never in the app.
 
 ## 10. Changelog
 
+- **10 Dec 2026 (night)**
+  - New app icon: the stain-ring clock with corkscrew hands, on white.
 - **10 Dec 2026 (evening)**
   - New name WINOW, with the two-tone wordmark and the stain-ring O.
   - New look (design C, "wine label"): paper, ink, serif wine names, thin lines.
   - The home tab is now **Now**, with a "Your next bottle" card.
   - New bottle rows: what the wine is on the left, the stage and short years on the right.
   - Bold levels with drawn marks, gold for Special and Collector.
-  - Stage colours by urgency: Drink soon red, At peak orange.
+  - Stage colours: Past peak and Drink soon red, At peak green, Best to wait orange.
+  - The wordmark moved to a centred bar at the top of every screen that stays put while scrolling.
   - Cellar search, counts on every filter option, and a "N bottles match" line.
 - **10 Dec 2026**
   - MVP went live: home, Cellar, Add from label photos, Pick, Log, sign-in.
