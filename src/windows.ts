@@ -2,12 +2,12 @@ import type { Wine } from "./types";
 
 export type Stage = "wait" | "at_peak" | "drink_soon" | "past_peak" | "unknown";
 
-// Colours follow urgency: the redder, the sooner to open. `tint` is the light pill background.
+// Colours follow urgency: red = open it (Past peak, Drink soon), green = go, at its best (At peak), orange = not yet (Best to wait). `tint` is the light pill background.
 export const STAGE_INFO: Record<Stage, { label: string; color: string; tint: string; urgency: number; meaning: string }> = {
   past_peak:  { label: "Past peak",    color: "#8e1b12", tint: "#f3d6d2", urgency: 0, meaning: "Past its drink-by year and may be fading. Open it now, or accept it may disappoint." },
   drink_soon: { label: "Drink soon",   color: "#b42318", tint: "#fbe1df", urgency: 1, meaning: "Its best years are over but it's still good. Open it before the drink-by year." },
-  at_peak:    { label: "At peak",      color: "#b25e09", tint: "#fdebd3", urgency: 2, meaning: "In its best few years. Open it, ideally for something good." },
-  wait:       { label: "Best to wait", color: "#2e6b34", tint: "#e3efe2", urgency: 3, meaning: "You can drink it, but it will clearly get better. Keep it." },
+  at_peak:    { label: "At peak",      color: "#2e6b34", tint: "#e3efe2", urgency: 2, meaning: "In its best few years. Open it, ideally for something good." },
+  wait:       { label: "Best to wait", color: "#b25e09", tint: "#fdebd3", urgency: 3, meaning: "You can drink it, but it will clearly get better. Keep it." },
   unknown:    { label: "Needs info",   color: "#6f675f", tint: "#e8e2d8", urgency: 4, meaning: "No drinking window yet, usually because the vintage is missing." },
 };
 

@@ -3,7 +3,6 @@ import type { Color, Level, Status, Wine } from "./types";
 import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS } from "./types";
 import { regionLabel } from "./flags";
 import { StageLegend, WineRow } from "./ui";
-import { Wordmark } from "./brand";
 import { byUrgency, STAGE_INFO, stageOf, type Stage } from "./windows";
 
 export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void }) {
@@ -39,7 +38,6 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
 
   return (
     <section>
-      <Wordmark id="wm-cellar" />
       <h1>Cellar</h1>
       <p className="subtitle">Your wine, in two fridges.</p>
       <div className="segmented">
