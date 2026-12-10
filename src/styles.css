@@ -33,7 +33,7 @@ p { line-height: 1.45; }
 .app { min-height: 100dvh; }
 /* Masthead: the wordmark centred at the top, like a wine label, with a thin rule under it.
    Sticky with a paper background, so scrolled content never slides under the status bar. */
-.masthead { position: sticky; top: 0; z-index: 7; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top) + 14px) 18px 11px; background: var(--bg); border-bottom: 1px solid var(--ink-line); }
+.masthead { position: sticky; top: 0; z-index: 7; display: flex; justify-content: center; padding: calc(max(env(safe-area-inset-top), 20px) + 26px) 18px 11px; background: var(--bg); border-bottom: 1px solid var(--ink-line); }
 main { padding: 14px 18px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
 .demo-bar { background: #efe2c4; color: #5b4510; font-size: 13px; padding: 8px 16px; text-align: center; }
 .muted { color: var(--muted); }

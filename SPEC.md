@@ -225,6 +225,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **10 Dec 2026 (late night)**
+  - The logo bar starts lower, clear of the phone's status bar.
   - Ratings: a required verdict (Wow, Loved, Okay, Not me) plus optional words, where and who with, instead of stars. Old stars converted.
   - Log became the **Archive**, inside Cellar, with a verdict filter.
   - "Tasted somewhere" entry in Add now uses the new rating.
