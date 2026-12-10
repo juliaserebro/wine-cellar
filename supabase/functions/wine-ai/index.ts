@@ -169,6 +169,8 @@ level_note = one short sentence on why it has this level, from facts you are con
 const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
 - window_basis = "sourced" only when the notes quote a drinking window from a named source with a URL; then window_source = that URL. Otherwise "estimate" and window_source = null.
 - If the vintage is unknown, all window years are null and window_note = "Needs vintage".
+- window_from = first year it is pleasant to drink; window_to = drink-by year (after this it starts to fade).
+- peak_from/peak_to = its BEST years: always give them, and keep them short, 2 to 4 years (a wine changes a lot over a decade). For wines made to drink young, the peak starts at window_from. For age-worthy wines, the peak usually starts a good way into the window.
 - window_note: one short sentence on where the window comes from (e.g. "Producer recommends drinking 2024-2030." or "Estimate for young Loire Chenin.").
 - color: use "rose" for rosé; "sweet" only for dessert wines.
 - product_pages: only URLs that appear in the notes.
@@ -181,7 +183,7 @@ ${LEVEL_RULES}`;
 const PICK_SYSTEM = `You pick wines from the user's own two fridges for an occasion.
 Pick up to 3 bottles, only from the list given, using their exact "id". For each, write one short line (max ~20 words) on why it fits.
 Prefer bottles whose window stage is "drink_soon" or "past_peak" when they suit the occasion reasonably well, and say so ("and it's at the end of its window").
-Never pick a "too_young" bottle unless nothing else fits.
+Never pick a "wait" bottle (it will clearly improve) unless nothing else fits; prefer "at_peak" for special occasions.
 Each bottle has a "level" (everyday, discovery, special, collector) and a "price_tier" (1-4, $ to $$$$). For occasions where people will appreciate something special or impressive, favour "special" and "collector"; for casual occasions favour "everyday" and "discovery" and keep the special bottles for later. If fewer than 3 fit, return fewer.
 Current year: ${YEAR}.`;
 
