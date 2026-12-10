@@ -1,0 +1,218 @@
+# Wine Cellar — Product Spec
+
+*Living document. Update it in the same change as any feature change (see "How to keep this spec current" at the end).*
+*Last updated: 10 Dec 2026.*
+
+## 1. Purpose
+
+A personal iPhone web app (PWA) for one person's wine, kept in two fridges:
+
+- **Short-term fridge**: bottles to drink in the coming months.
+- **Long-term fridge**: bottles to keep and age.
+
+It answers four questions:
+1. What should I open soon, before it fades? (home screen, the top priority)
+2. What do I have, and where? (Cellar)
+3. What should I open for this occasion? (Pick)
+4. What have I drunk, and how was it? (Log)
+
+**User:** one owner, not a wine professional. They live in Israel and buy wine both in Israel and abroad. All wording in the app must be plain and say what to do. A newcomer opening the app should understand every label.
+
+**Live app:** https://juliaserebro.github.io/wine-cellar/ (sign-in required; sign-ups are closed).
+
+## 2. Screens
+
+The bottom tab bar has five tabs: **Drink soon**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Log**. The tab bar always sits above the content.
+
+### 2.1 Drink soon (home)
+- Shows bottles from both fridges that need attention, grouped by stage in this order: **Past peak**, **Drink soon**, **At peak**.
+- Bottles are **numbered 1, 2, 3…** in the order to open them. The order is: stage first, then the deadline, then the end of the peak.
+  - For Drink soon and Past peak, the deadline is the drink-by year.
+  - For At peak, the deadline is the end of the best years.
+- Each row shows a deadline line:
+  - Drink soon: "Drink by end of 2027 · 1 year left"
+  - At peak: "At its best until end of 2027 · drink by 2029"
+  - Past peak: "Window ended in 2025 · open it now"
+- A **Needs info** group lists bottles with no drinking window, usually because the vintage is missing.
+- "What do the stages mean?" opens a legend.
+
+### 2.2 Cellar
+- A fridge switch: All / Short-term / Long-term, with counts.
+- Filters: color, region, stage, level and price.
+  - The region filter starts with the two-letter country code, for example "FR · Beaujolais". If only the country is known, it shows just the code, for example "IL".
+- Rows are sorted by urgency, in the same order as home.
+
+### 2.3 Bottle row (used everywhere)
+- Shows the photo, "Producer, Wine", then "vintage · color · flag + region", then the window line ("2023–2038 · best 2028–2031 · estimate"), then the level and $ badge, then the stage badge.
+- **Swipe left** reveals Delete. A long swipe deletes at once.
+  - Every delete shows an **Undo** toast for 5 seconds before it is final.
+
+### 2.4 Bottle detail (tap a row)
+- **Photo**: a clean bottle photo found online and verified to be this cuvée. If none is found, the owner's own photo, cropped to this bottle, is used. A small label thumbnail is also shown.
+- **Information shown**:
+  - Name, vintage, color, grapes, and region with a flag.
+  - Stage badge, window line, a plain-words meaning of the stage, and a window note with its source link when one exists.
+  - Level badge and why it got that level.
+  - Price: either "You paid ₪X" or "About ₪X in Israel (Israeli shop price / price abroad + 40% import estimate / estimate)", with a source link.
+  - Description, fridge, price paid and where bought.
+- **Actions**:
+  - **Drank it**: choose a 1–5 star rating and add a short note. The bottle then moves to the Log.
+  - **Move to short-term / long-term**: one tap.
+  - **Edit**: change any field.
+  - **Look up again**: runs a fresh web lookup that never reuses saved data. It keeps the vintage, fridge, notes, a window the owner set, a price they typed and the color they chose.
+  - **Delete**.
+- **Edit rules**:
+  - Changing producer, wine name or color re-looks up the wine from scratch, because a producer can make a red and a white with the same name.
+  - Changing or adding the vintage looks up the drinking window for that vintage.
+  - Typing drinking years makes the window "your setting", and lookups won't overwrite it.
+  - Typing a price paid (₪) sets the $ badge.
+
+### 2.5 Add
+1. Take or choose a photo. One bottle or a whole fridge shelf both work.
+2. Claude reads every label. For each bottle it web-searches what the label doesn't show: grapes, region, style, drinking window, a bottle photo, level and price in Israel.
+3. A confirm screen lists each bottle. **The only question it ever asks is the vintage**, when the year isn't visible. Grapes are never required.
+4. Choose which fridge the bottles go in, then save.
+
+Adding keeps running if you switch tabs. A banner shows progress, and the Add button pulses. If a vintage is typed on the confirm screen, the drinking window is found in the background after saving.
+
+### 2.6 Pick (occasion picker)
+- Quick chips: Rainy day, Friday lunch, Dinner at a friend's, Something impressive, Drink-soon bottle. You can also type a free-text occasion.
+- Claude picks up to 3 bottles from the fridges, each with a one-line reason.
+  - It prefers bottles that are Drink soon or Past peak when they suit the occasion.
+  - It avoids "Best to wait" bottles.
+  - For special occasions it favours Special and Collector bottles. For casual ones it favours Everyday and Discovery.
+
+### 2.7 Log
+- Bottles that have been drunk, with date, place, stars and note.
+- The status "tasted elsewhere" exists in the data, but there is no screen to add one yet (see open items).
+
+## 3. Drinking stages
+
+Every bottle has:
+- **Drinkable from**: the first year it is pleasant.
+- **Drink by**: after this year it starts to fade.
+- **Best years**: a short peak of 2–4 years inside that window. A wine changes a lot over a decade, so a "peak" is never 15 years.
+
+| Stage | Meaning | What to do |
+|---|---|---|
+| ⏸ **Best to wait** | Drinkable, but it will clearly get better | Keep it |
+| ⭐ **At peak** | In its best 2–4 years | Open it, ideally for something good |
+| ⏳ **Drink soon** | Best years are over but it's still good (also the final year of any window) | Open before the drink-by year |
+| 🥀 **Past peak** | Past the drink-by year, may be fading | Open now, or accept it may disappoint |
+| **Needs info** | No window yet, usually because the vintage is missing | Add the vintage |
+
+- Wines made to drink young start their best years at "drinkable from", so they never show Best to wait.
+- If a bottle has no stored best years, the app uses a 3-year stretch about a third of the way into its window.
+- Stages are worked out per calendar year.
+- Windows are marked **sourced** (a producer, shop or critic window with a link), **estimate** (Claude's own), or **your setting**.
+
+## 4. Level and price badges
+
+### 4.1 Level: how the wine is regarded (one per bottle)
+
+| Level | Meaning |
+|---|---|
+| 🍷 **Everyday** | Honest, easy wine for any night |
+| 💡 **Discovery** | Small or unusual producer, rare grape or place, limited production. Not famous, but a story worth telling |
+| ✨ **Special** | Renowned producer, top appellation or cru, strong critic acclaim, or very rare. People will notice |
+| 💎 **Collector** | Iconic or cult wine, among the most sought-after, built to age for decades |
+
+- Claude judges the level from five things together: producer reputation, appellation or classification, critic recognition, rarity, and price.
+- Being small, rare or unique always counts in a wine's favour. The word "cheap" is never used.
+- Every level above Everyday has a one-line "why" in the bottle detail.
+- Levels are Claude's judgement and can be changed in Edit.
+
+### 4.2 Price ($ to $$$$)
+- The bands are in US dollars: $ under $15, $$ $15–40, $$$ $40–100, $$$$ over $100.
+- The price behind the badge is **what the bottle costs in Israel**, converted at about **3.6 ₪ per $**. This rate is approximate and hard-coded.
+- Where the price comes from, in order:
+  1. **Price paid**, if the owner typed one (in shekels). This always wins.
+  2. **Israeli shop price**, from a dedicated web search per bottle.
+  3. **Price abroad plus 40%** for import costs and taxes. The 40% is an unverified estimate.
+  4. Claude's own estimate.
+- An age-worthy premium wine can sit one tier higher as it matures.
+
+## 5. Data model (Supabase table `wines`, one row per bottle)
+
+| Group | Fields |
+|---|---|
+| Identity | producer, wine_name, vintage, color (red, white, rose, orange, sparkling, sweet), region, appellation, country, grapes[], description |
+| Window | window_from, window_to, peak_from, peak_to, window_basis (sourced, estimate, manual), window_note, window_source |
+| Level and price | level, level_note, price_tier (1–4), price_estimate_ils, price_basis (israel, import_estimate, estimate), price_source, price_paid (₪), where_bought |
+| Status | status (short_term, long_term, drunk, tasted), added_date, consumed_date, consumed_where, rating (1–5), note |
+| Photos | photo_path (own label photo, a storage path or a small embedded image), stock_photo_path (verified online bottle photo) |
+
+- **Security:** row-level security means each row is visible only to its owner. Photos are in a private storage bucket, in per-user folders.
+- **Login:** email and password, with sign-ups turned off.
+
+## 6. AI pipeline (Supabase Edge Function `wine-ai`)
+
+The Claude API key exists only as a Supabase secret, never in the app.
+
+| Step | Model | What it does |
+|---|---|---|
+| Read labels | Claude Sonnet 5.5 (low effort) | Reads every label in the photo: producer, name, vintage (only if printed) and a box around each bottle for cropping |
+| Research | Claude Haiku 5.5 | 1 web search plus 1 page read: grapes, style, window, level, product pages |
+| Structure | Claude Haiku 5.5 | Turns the notes into the record, with short best years and a sourced or estimate window |
+| Israel price | Claude Haiku 5.5 | 1 dedicated web search at Israeli shops, else a price abroad plus 40% |
+| Bottle photo | Claude Haiku 5.5 | Picks, from product-page images, the one that really shows this cuvée |
+| Pick | Claude Sonnet 5.5 | Chooses up to 3 bottles for an occasion |
+| Rate | Claude Haiku 5.5 | Gives a level and $ to bottles that have none, in one batch, without search |
+
+- **Free reuse:** if the owner already has the same producer, name, vintage and color with a window, its data is reused. "Look up again" always skips this.
+- **Cost target:** about 3 cents per new bottle. This was about 2 cents before the dedicated price search was added. The figures are estimates, not measured, and the Anthropic console Usage page is the real source.
+- **Bulk loading** of the initial cellar was done from photos sent in chat, as database migrations, at no API cost.
+
+## 7. Technology and deployment
+
+- **Frontend:** React 19, TypeScript and Vite, built as a PWA with a manifest and a network-first service worker. It is hosted on GitHub Pages and deploys automatically on every push to `main`.
+- **Backend:** Supabase for the database, storage, login and the Edge Function.
+  - A GitHub Action deploys the function and applies new database migrations automatically on every push that touches `supabase/`.
+  - It uses two repository secrets: an access token and the database password.
+- **Demo mode:** without Supabase settings, the app keeps data in the browser and AI is off.
+- **Repo:** public.
+  - Keep secrets, keys and personal details out of it.
+  - The publishable key is public by design, because row-level security protects the data.
+
+## 8. Known limitations
+
+- Drinking windows, best years, levels and prices are mostly **Claude estimates**. Windows only count as "sourced" when a link is found.
+- The shekel/dollar rate (3.6) and the 40% import markup are fixed estimates.
+- Bottles loaded from chat got their levels and windows from Claude's knowledge without a web search. Their Israeli prices are filled in by a background lookup when the app is opened.
+- There is no "tasted elsewhere" entry screen yet.
+- Quantity isn't tracked: two identical bottles are two rows.
+- The app has no name or logo yet.
+
+## 9. Open items and ideas
+
+- An app name and logo.
+- A screen for logging wines tasted elsewhere.
+- Suggestions for moving bottles between fridges, such as long-term bottles that are now Drink soon.
+- A quantity field for duplicate bottles.
+- Letting the owner edit the best years directly.
+
+## 10. Changelog
+
+- **10 Dec 2026**
+  - MVP went live: home, Cellar, Add from label photos, Pick, Log, sign-in.
+  - Dark "wine bar" design.
+  - The web lookup fills everything except the vintage, with verified bottle photos and cropped own photos.
+  - Flags before regions, and plain-words stages.
+  - Swipe to delete with Undo, and adding survives tab switches.
+  - Automatic deploys for the app, function and database.
+  - Cost cut to about 2c per bottle (Haiku research, 1 search, reuse).
+  - Loaded the young fridge (22 bottles) and long-term fridge batch 1 (15 bottles) from chat photos.
+  - Drink-soon order is numbered, with drink-by deadlines.
+  - Added level badges (Everyday, Discovery, Special, Collector, each with a why line) and $ to $$$$ price badges.
+  - Fixed the tab bar being hidden behind rows. Added the price filter and country codes in the region filter.
+  - Replaced the stages with Best to wait / At peak (2–4 years) / Drink soon / Past peak, and re-dated all bottles.
+  - The price is based on buying in Israel (dedicated search, import markup), and Price paid (₪) overrides it.
+  - Fixed: changing the color re-looks up the right wine, and "Look up again" no longer reuses stale data.
+  - Added this spec.
+
+## How to keep this spec current
+
+Every change that adds, removes or changes a feature updates this file in the same commit:
+- the relevant section
+- a changelog line
+- the "Last updated" date

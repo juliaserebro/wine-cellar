@@ -12,8 +12,9 @@ Without Supabase settings the app runs in **demo mode**: data is kept in the bro
 
 | Path | What it is |
 | --- | --- |
+| `SPEC.md` | Product spec (kept up to date with every feature change) |
 | `src/` | The app |
-| `src/windows.ts` | Drinking-window stages (Too young … Past peak) |
+| `src/windows.ts` | Drinking stages (Best to wait … Past peak) |
 | `src/seed.ts` | The 5 sample bottles |
 | `supabase/migrations/001_wines.sql` | Database table, security rules, photo bucket |
 | `supabase/functions/wine-ai/index.ts` | Edge Function: label reading, window estimates, bottle picks |
