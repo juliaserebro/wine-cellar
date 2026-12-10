@@ -25,7 +25,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase functions deploy wine-ai --project-ref "$PROJECT_REF"
+      - run: supabase functions deploy wine-ai --remote="$PROJECT_REF" --yes
 
   database:
     runs-on: ubuntu-latest
@@ -34,15 +34,12 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase link --project-ref "$PROJECT_REF"
-        env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       # The first three files were already run by hand in the SQL editor;
       # record them as applied so only newer files run.
-      - run: supabase migration repair --status applied 001 002 003
+      - run: supabase migration repair --status applied 001 002 003 --remote="$PROJECT_REF" --yes
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         continue-on-error: true
-      - run: supabase db push
+      - run: supabase db push --remote="$PROJECT_REF" --yes
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
