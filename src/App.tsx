@@ -12,6 +12,7 @@ import { LogView } from "./LogView";
 import { Detail } from "./Detail";
 import { DeleteContext } from "./swipe";
 import { pricePatch, wineTitle } from "./types";
+import { Wordmark } from "./brand";
 
 type Tab = "home" | "cellar" | "add" | "pick" | "log";
 
@@ -21,7 +22,7 @@ const I = (d: string) => (
   </svg>
 );
 const TABS: { id: Tab; icon: React.ReactNode; label: string }[] = [
-  { id: "home", icon: I("M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"), label: "Drink soon" },
+  { id: "home", icon: I("M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"), label: "Now" },
   { id: "cellar", icon: I("M4 4h16v16H4zM4 10h16M4 15h16M9 4v16M15 4v16"), label: "Cellar" },
   { id: "add", icon: I("M12 5v14M5 12h14"), label: "Add" },
   { id: "pick", icon: I("M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8 21h8"), label: "Pick" },
@@ -201,8 +202,8 @@ function Login() {
   const [busy, setBusy] = useState(false);
   return (
     <div className="login">
-      <img src="./icon-192.png" alt="" width={72} height={72} />
-      <h1>Cellar</h1>
+      <div className="login-mark"><Wordmark size={44} id="wm-login" /></div>
+      <p className="subtitle">What to open now.</p>
       <form
         className="form"
         onSubmit={async (e) => {
