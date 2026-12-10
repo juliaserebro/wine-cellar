@@ -40,6 +40,9 @@ const str = { anyOf: [{ type: "string" }, { type: "null" }] };
 const int = { anyOf: [{ type: "integer" }, { type: "null" }] };
 const color = { anyOf: [{ type: "string", enum: ["red", "white", "rose", "orange", "sparkling", "sweet"] }, { type: "null" }] };
 
+const level = { type: "string", enum: ["everyday", "crowd_pleaser", "special", "collector"] };
+const priceTier = { type: "integer", enum: [1, 2, 3, 4] };
+
 const labelsSchema = {
   type: "object",
   additionalProperties: false,
@@ -76,6 +79,7 @@ const detailsSchema = {
   required: [
     "producer", "wine_name", "color", "region", "appellation", "country", "grapes", "description",
     "window_from", "window_to", "peak_from", "peak_to", "window_basis", "window_note", "window_source", "product_pages",
+    "level", "price_tier", "level_note",
   ],
   properties: {
     producer: str,
@@ -94,6 +98,26 @@ const detailsSchema = {
     window_note: str,
     window_source: str,
     product_pages: { type: "array", items: { type: "string" } },
+    level,
+    price_tier: priceTier,
+    level_note: str,
+  },
+};
+
+const rateSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["ratings"],
+  properties: {
+    ratings: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "level", "price_tier", "level_note"],
+        properties: { id: { type: "string" }, level, price_tier: priceTier, level_note: str },
+      },
+    },
   },
 };
 
@@ -128,9 +152,18 @@ Find and report:
 - grapes: the actual varieties for this cuvée (from the producer, importer or a retailer tech sheet). If only the appellation rules are known, give the typical varieties and say so.
 - a 1-2 sentence description of the style
 - drinking window for this vintage: look for the producer's, an importer's, a retailer's or a critic's drinking recommendation. If you find one, quote the years and give the exact URL. If you find none, give your own estimate from producer, appellation, vintage and style, and say clearly it is an estimate.
+- how the wine is regarded: the producer's standing, the appellation or classification (e.g. Grand Cru, DOCG, Gran Reserva), critic recognition, rarity (small production, single vineyard), and its typical retail price in US dollars.
 - product pages: 3-5 URLs of pages about this exact cuvée that show a bottle photo: online wine shops and the producer's page for this specific wine (not the producer's home page).
 Rules: never invent sources, URLs, scores or quotes; only give URLs that appeared in your search results. Do not change the vintage you are given; if it is unknown, research the wine in general and give no window.
 Current year: ${YEAR}. Be concise.`;
+
+const LEVEL_RULES = `Level = how the wine is regarded, judged from producer reputation, appellation/classification, critic recognition, rarity and typical price together (price is only one input; a famous producer's entry wine can be "crowd_pleaser", a cult small-production wine can be "special" even if affordable):
+- "everyday": easy, honest wine for any night.
+- "crowd_pleaser": a clear step up; a good, respected bottle to bring to dinner.
+- "special": a well-known producer, top appellation or cru, or strong critic acclaim; wine lovers will notice.
+- "collector": iconic or cult wines, top classified growths, prestige cuvées, rare or age-worthy bottles prized by collectors.
+price_tier = what this bottle (this vintage, at its current age) typically sells for in US dollars: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. Premium age-worthy wines gain value as they mature, so an older vintage of such a wine can sit one tier above its release price.
+level_note = one short sentence on why (e.g. "Top Barolo cru from a benchmark producer.").`;
 
 const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
 - window_basis = "sourced" only when the notes quote a drinking window from a named source with a URL; then window_source = that URL. Otherwise "estimate" and window_source = null.
@@ -138,12 +171,17 @@ const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
 - window_note: one short sentence on where the window comes from (e.g. "Producer recommends drinking 2024-2030." or "Estimate for young Loire Chenin.").
 - color: use "rose" for rosé; "sweet" only for dessert wines.
 - product_pages: only URLs that appear in the notes.
+${LEVEL_RULES}
 Current year: ${YEAR}.`;
+
+const RATE_SYSTEM = `Rate each wine from the user's cellar from your own knowledge (no web search). Use the exact "id" given.
+${LEVEL_RULES}`;
 
 const PICK_SYSTEM = `You pick wines from the user's own two fridges for an occasion.
 Pick up to 3 bottles, only from the list given, using their exact "id". For each, write one short line (max ~20 words) on why it fits.
 Prefer bottles whose window stage is "drink_soon" or "past_peak" when they suit the occasion reasonably well, and say so ("and it's at the end of its window").
-Never pick a "too_young" bottle unless nothing else fits. If fewer than 3 fit, return fewer.
+Never pick a "too_young" bottle unless nothing else fits.
+Each bottle has a "level" (everyday, crowd_pleaser, special, collector) and a "price_tier" (1-4, $ to $$$$). For occasions where people will appreciate something special or impressive, favour "special" and "collector"; for casual occasions favour "everyday" and "crowd_pleaser" and keep the special bottles for later. If fewer than 3 fit, return fewer.
 Current year: ${YEAR}.`;
 
 // ---------- Claude calls ----------
@@ -204,7 +242,7 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
   // Free shortcut: you already have this exact wine and vintage, so reuse what was found then.
   if (sb && known.producer && known.wine_name && known.vintage != null) {
     const { data } = await sb.from("wines")
-      .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path")
+      .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path, level, price_tier, level_note")
       .ilike("producer", String(known.producer)).ilike("wine_name", String(known.wine_name)).eq("vintage", known.vintage)
       .not("window_to", "is", null).limit(1);
     if (data?.length) return { ...data[0], vintage: known.vintage };
@@ -388,6 +426,20 @@ Deno.serve(async (req) => {
         region: w.region ?? null, appellation: w.appellation ?? null, country: w.country ?? null,
       };
       return json({ wine: await lookUp(known, undefined, body.want_photo ? sb : undefined, userId) });
+    }
+
+    if (body.action === "rate") {
+      const bottles = (body.bottles ?? []).slice(0, 60);
+      if (bottles.length === 0) return json({ ratings: [] });
+      const result = await askJSON(
+        RATE_SYSTEM,
+        [{ type: "text", text: JSON.stringify(bottles) }],
+        rateSchema,
+        "low",
+        RESEARCH_MODEL,
+      );
+      const ids = new Set(bottles.map((b: { id: string }) => b.id));
+      return json({ ratings: (result.ratings ?? []).filter((r: { id: string }) => ids.has(r.id)) });
     }
 
     if (body.action === "pick") {

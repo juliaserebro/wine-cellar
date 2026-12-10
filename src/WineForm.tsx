@@ -1,5 +1,5 @@
-import type { Color, NewWine } from "./types";
-import { COLOR_LABEL } from "./types";
+import type { Color, Level, NewWine } from "./types";
+import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS } from "./types";
 
 const QUESTIONS: Record<string, string> = {
   vintage: "Which vintage? (leave empty if non-vintage)",
@@ -94,6 +94,22 @@ export function WineForm({ wine, onChange, missing = [], full = true }: Props) {
             </label>
           </div>
           {wine.window_note && <p className="muted small">{wine.window_basis === "manual" ? "You set this window." : wine.window_note}</p>}
+          <div className="row2">
+            {SHOW_LEVELS && <label>
+              <span>Level</span>
+              <select value={wine.level ?? ""} onChange={(e) => set("level", (e.target.value || null) as Level | null)}>
+                <option value="">—</option>
+                {LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_INFO[l].icon} {LEVEL_INFO[l].label}</option>)}
+              </select>
+            </label>}
+            <label>
+              <span>Price range</span>
+              <select value={wine.price_tier ?? ""} onChange={(e) => set("price_tier", e.target.value ? Number(e.target.value) : null)}>
+                <option value="">—</option>
+                {[1, 2, 3, 4].map((t) => <option key={t} value={t}>{"$".repeat(t)} {PRICE_TIER_LABEL[t]}</option>)}
+              </select>
+            </label>
+          </div>
           <label>
             <span>Description</span>
             <textarea rows={2} value={wine.description ?? ""} onChange={(e) => set("description", str(e.target.value))} />

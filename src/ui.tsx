@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Wine } from "./types";
-import { COLOR_LABEL, wineTitle } from "./types";
+import { COLOR_LABEL, dollars, LEVEL_INFO, SHOW_LEVELS, wineTitle } from "./types";
 import { photoUrl } from "./data";
 import { STAGE_INFO, STAGE_ORDER, stageOf, windowText } from "./windows";
 import { place } from "./flags";
@@ -9,6 +9,18 @@ import { SwipeRow } from "./swipe";
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
   return <span className="badge" style={{ background: s.color }}>{s.label}</span>;
+}
+
+/** Level badge (how it is regarded) plus the $ price range. */
+export function LevelBadge({ wine }: { wine: Pick<Wine, "level" | "price_tier"> }) {
+  const level = SHOW_LEVELS ? wine.level : null;
+  if (!level && !wine.price_tier) return null;
+  return (
+    <span className={`level level-${level ?? "none"}`}>
+      {level && <>{LEVEL_INFO[level].icon} {LEVEL_INFO[level].label}</>}
+      {wine.price_tier ? <span className="dollars">{dollars(wine.price_tier)}</span> : null}
+    </span>
+  );
 }
 
 export function Photo({ path, className }: { path: string | null; className?: string }) {
@@ -42,6 +54,7 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
           {[wine.vintage ?? "Vintage?", wine.color ? COLOR_LABEL[wine.color] : null, place(wine)].filter(Boolean).join(" · ")}
         </div>
         <div className="window">{windowText(wine)}</div>
+        <LevelBadge wine={wine} />
         {extra}
       </div>
       {wine.status === "short_term" || wine.status === "long_term" ? <StageBadge wine={wine} /> : null}

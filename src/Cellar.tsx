@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Color, Status, Wine } from "./types";
-import { COLOR_LABEL } from "./types";
+import type { Color, Level, Status, Wine } from "./types";
+import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, SHOW_LEVELS } from "./types";
 import { StageLegend, WineRow } from "./ui";
 import { byUrgency, STAGE_INFO, stageOf, type Stage } from "./windows";
 
@@ -9,6 +9,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   const [color, setColor] = useState<"all" | Color>("all");
   const [region, setRegion] = useState("all");
   const [stage, setStage] = useState<"all" | Stage>("all");
+  const [level, setLevel] = useState<"all" | Level>("all");
 
   const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
   const regions = [...new Set(inFridge.map((w) => w.region || w.country).filter(Boolean) as string[])].sort();
@@ -17,6 +18,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
     .filter((w) => color === "all" || w.color === color)
     .filter((w) => region === "all" || (w.region || w.country) === region)
     .filter((w) => stage === "all" || stageOf(w) === stage)
+    .filter((w) => level === "all" || w.level === level)
     .sort(byUrgency);
 
   const short = inFridge.filter((w) => w.status === "short_term").length;
@@ -45,6 +47,10 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
           <option value="all">Any window</option>
           {(Object.keys(STAGE_INFO) as Stage[]).map((s) => <option key={s} value={s}>{STAGE_INFO[s].label}</option>)}
         </select>
+        {SHOW_LEVELS && <select value={level} onChange={(e) => setLevel(e.target.value as "all" | Level)}>
+          <option value="all">Any level</option>
+          {LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_INFO[l].icon} {LEVEL_INFO[l].label}</option>)}
+        </select>}
       </div>
       {list.length === 0 ? <p className="muted">No bottles match.</p> : list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
       <StageLegend />

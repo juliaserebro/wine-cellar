@@ -1,4 +1,22 @@
 export type Color = "red" | "white" | "rose" | "orange" | "sparkling" | "sweet";
+/** Levels are hidden until Yuli settles the names and criteria; the $ badge is live. */
+export const SHOW_LEVELS = false;
+
+export type Level = "everyday" | "crowd_pleaser" | "special" | "collector";
+
+/** How a wine is regarded, from everyday to collector. Never "cheap". */
+export const LEVEL_INFO: Record<Level, { label: string; icon: string; meaning: string }> = {
+  everyday: { label: "Everyday", icon: "🍷", meaning: "Delicious and easy, great any night." },
+  crowd_pleaser: { label: "Crowd-pleaser", icon: "🥂", meaning: "A step up, good to bring to dinner." },
+  special: { label: "Special", icon: "✨", meaning: "Well-known producer or top appellation; people will notice." },
+  collector: { label: "Collector", icon: "💎", meaning: "Iconic, rare or age-worthy, for people who really care." },
+};
+export const LEVEL_ORDER: Level[] = ["everyday", "crowd_pleaser", "special", "collector"];
+
+/** Typical shop price: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. */
+export const PRICE_TIER_LABEL: Record<number, string> = { 1: "under $15", 2: "$15–40", 3: "$40–100", 4: "over $100" };
+export const dollars = (t: number | null | undefined) => (t ? "$".repeat(t) : null);
+
 export type Status = "short_term" | "long_term" | "drunk" | "tasted";
 
 export interface Wine {
@@ -20,6 +38,9 @@ export interface Wine {
   window_basis: "sourced" | "estimate" | "manual";
   window_note: string | null;
   window_source: string | null;
+  level: Level | null;
+  price_tier: number | null;
+  level_note: string | null;
   status: Status;
   photo_path: string | null;
   stock_photo_path: string | null;
@@ -53,6 +74,9 @@ export interface LabelResult {
   window_note: string | null;
   window_source: string | null;
   stock_photo_path: string | null;
+  level?: Level | null;
+  price_tier?: number | null;
+  level_note?: string | null;
   position: string;
   box: { x: number; y: number; width: number; height: number } | null;
   missing: string[];
@@ -79,7 +103,7 @@ export function emptyWine(): NewWine {
   return {
     producer: null, wine_name: null, vintage: null, color: null, region: null, appellation: null,
     country: null, grapes: [], description: null, window_from: null, window_to: null, peak_from: null,
-    peak_to: null, window_basis: "estimate", window_note: null, window_source: null, status: "short_term", photo_path: null, stock_photo_path: null,
+    peak_to: null, window_basis: "estimate", window_note: null, window_source: null, level: null, price_tier: null, level_note: null, status: "short_term", photo_path: null, stock_photo_path: null,
     added_date: new Date().toISOString().slice(0, 10), price_paid: null, where_bought: null, rating: null,
     note: null, consumed_date: null, consumed_where: null,
   };

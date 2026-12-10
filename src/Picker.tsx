@@ -23,7 +23,7 @@ export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
       const bottles = inFridge.map((w) => ({
         id: w.id, producer: w.producer, wine: w.wine_name, vintage: w.vintage, color: w.color,
         region: w.region || w.country, grapes: w.grapes, description: w.description,
-        stage: stageOf(w), fridge: w.status,
+        stage: stageOf(w), fridge: w.status, level: w.level, price_tier: w.price_tier,
       }));
       const r = await pickBottles(o, bottles);
       setPicks(r.picks);
