@@ -4,6 +4,7 @@ import { COLOR_LABEL, wineTitle } from "./types";
 import { photoUrl } from "./data";
 import { STAGE_INFO, STAGE_ORDER, stageOf, windowText } from "./windows";
 import { place } from "./flags";
+import { SwipeRow } from "./swipe";
 
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
@@ -32,6 +33,7 @@ export function Photo({ path, className }: { path: string | null; className?: st
 export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => void; extra?: React.ReactNode }) {
   const s = STAGE_INFO[stageOf(wine)];
   return (
+    <SwipeRow wine={wine}>
     <button className="wine-row" onClick={onOpen} style={{ ["--stage" as string]: s.color }}>
       <Photo path={wine.stock_photo_path || wine.photo_path} className="thumb" />
       <div className="wine-row-text">
@@ -44,6 +46,7 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
       </div>
       {wine.status === "short_term" || wine.status === "long_term" ? <StageBadge wine={wine} /> : null}
     </button>
+    </SwipeRow>
   );
 }
 

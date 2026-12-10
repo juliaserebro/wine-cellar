@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
-import { DEMO, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
+import { DEMO, deleteWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
 import { SEED } from "./seed";
 import { Home } from "./Home";
 import { Cellar } from "./Cellar";
@@ -10,6 +10,8 @@ import { Picker } from "./Picker";
 import { AddFlow } from "./AddFlow";
 import { LogView } from "./LogView";
 import { Detail } from "./Detail";
+import { DeleteContext } from "./swipe";
+import { wineTitle } from "./types";
 
 type Tab = "home" | "cellar" | "add" | "pick" | "log";
 
@@ -34,6 +36,8 @@ export default function App() {
   const [open, setOpen] = useState<Wine | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [addKey, setAddKey] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<Wine | null>(null);
+  const deleteTimer = useRef<number | null>(null);
   const [addState, setAddState] = useState<"idle" | "working" | "ready">("idle");
 
   useEffect(() => {
@@ -55,13 +59,31 @@ export default function App() {
 
   const loadSamples = async () => { await insertWines(SEED); reload(); };
 
+  // Swipe-delete hides the bottle at once and really deletes it after 5 s, unless you tap Undo.
+  const commitDelete = async (w: Wine) => {
+    try { await deleteWine(w.id); } catch (e) { setErr(errMsg(e)); }
+    reload();
+  };
+  const requestDelete = (w: Wine) => {
+    if (deleteTimer.current) { window.clearTimeout(deleteTimer.current); if (pendingDelete) commitDelete(pendingDelete); }
+    setPendingDelete(w);
+    deleteTimer.current = window.setTimeout(() => { commitDelete(w); setPendingDelete(null); deleteTimer.current = null; }, 5000);
+  };
+  const undoDelete = () => {
+    if (deleteTimer.current) window.clearTimeout(deleteTimer.current);
+    deleteTimer.current = null;
+    setPendingDelete(null);
+  };
+  const shown = pendingDelete ? wines.filter((w) => w.id !== pendingDelete.id) : wines;
+
   return (
+    <DeleteContext.Provider value={requestDelete}>
     <div className="app">
       {DEMO && <div className="demo-bar">Demo mode: data stays on this device and AI is off until Supabase is connected.</div>}
       <main>
         {err && <p className="error">{err}</p>}
-        {tab === "home" && <Home wines={wines} open={setOpen} onLoadSamples={DEMO ? loadSamples : undefined} />}
-        {tab === "cellar" && <Cellar wines={wines} open={setOpen} />}
+        {tab === "home" && <Home wines={shown} open={setOpen} onLoadSamples={DEMO ? loadSamples : undefined} />}
+        {tab === "cellar" && <Cellar wines={shown} open={setOpen} />}
         {/* Kept mounted while you look at other tabs, so a photo being read isn't cancelled. */}
         <div hidden={tab !== "add"}>
           <AddFlow
@@ -75,10 +97,10 @@ export default function App() {
             {addState === "working" ? "Still looking up your bottles… tap to watch" : "Your bottles are ready to confirm. Tap to review."}
           </button>
         )}
-        {tab === "pick" && <Picker wines={wines} open={setOpen} />}
+        {tab === "pick" && <Picker wines={shown} open={setOpen} />}
         {tab === "log" && (
           <>
-            <LogView wines={wines} open={setOpen} />
+            <LogView wines={shown} open={setOpen} />
             {!DEMO && <button className="link" onClick={() => signOut()}>Sign out</button>}
           </>
         )}
@@ -92,7 +114,14 @@ export default function App() {
         ))}
       </nav>
       {open && <Detail key={open.id} wine={open} close={() => setOpen(null)} changed={reload} />}
+      {pendingDelete && (
+        <div className="toast">
+          <span>Deleted {wineTitle(pendingDelete)}</span>
+          <button onClick={undoDelete}>Undo</button>
+        </div>
+      )}
     </div>
+    </DeleteContext.Provider>
   );
 }
 
