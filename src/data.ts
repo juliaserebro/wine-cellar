@@ -1,8 +1,9 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import type { LabelResult, NewWine, Wine } from "./types";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || SUPABASE_URL;
+const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || SUPABASE_PUBLISHABLE_KEY;
 
 /** Demo mode: no Supabase configured yet. Data stays in this browser only and AI is off. */
 export const DEMO = !url || !key;
