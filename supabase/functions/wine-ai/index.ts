@@ -14,10 +14,11 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
-// Model per job (chosen by Yuli, 2026-12-10): the top model reads labels and picks bottles;
-// cheaper models do the web research and the photo check, where most of the tokens go.
-const MODEL = "claude-opus-5-5";
-const RESEARCH_MODEL = "claude-sonnet-5-5";
+// Models per job. Yuli's target (2026-12-10): about 2 cents per bottle.
+// Sonnet reads labels (once per photo) and picks bottles; Haiku does the
+// per-bottle research and photo check, with a single web search per bottle.
+const MODEL = "claude-sonnet-5-5";
+const RESEARCH_MODEL = "claude-haiku-5-5";
 const PHOTO_MODEL = "claude-haiku-5-5";
 const YEAR = new Date().getFullYear();
 
@@ -121,7 +122,7 @@ Copy only what is printed: producer, wine name, region, and vintage. vintage mus
 "label_text" = the main words you can read on the label, verbatim.
 "box" = the whole bottle (neck to base, including the full label) in absolute pixel coordinates of this image: x,y of the top-left corner, then width and height.`;
 
-const RESEARCH_SYSTEM = `You are a wine researcher filling in a cellar record for one bottle. Use web search to identify the exact wine (producer + cuvée) and find what the label does not show.
+const RESEARCH_SYSTEM = `You are a wine researcher filling in a cellar record for one bottle. You may run ONE web search (and read one page) to confirm the exact wine (producer + cuvée) and find what the label does not show; use your own knowledge for the rest.
 Find and report:
 - producer, wine name, color/style, region, appellation, country
 - grapes: the actual varieties for this cuvée (from the producer, importer or a retailer tech sheet). If only the appellation rules are known, give the typical varieties and say so.
@@ -153,8 +154,8 @@ type Block = Anthropic.Beta.BetaContentBlockParam;
 async function askJSON(
   system: string, content: Block[], schema: Record<string, unknown>, effort: "low" | "medium" = "medium", model = MODEL,
 ) {
-  // Haiku has no server-side fallback, so only the Opus/Sonnet calls ask for one.
-  const fallback = model === PHOTO_MODEL ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
+  // Haiku has no server-side fallback, so only the Sonnet calls ask for one.
+  const fallback = model.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const response = await anthropic.beta.messages.create({
     model,
     max_tokens: 16000,
@@ -178,13 +179,12 @@ async function research(content: Block[]): Promise<string> {
     const response = await anthropic.beta.messages.create({
       model: RESEARCH_MODEL,
       max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       system: RESEARCH_SYSTEM,
       output_config: { effort: "low" },
       tools: [
-        { type: "web_search_20260318", name: "web_search", max_uses: 3 },
-        { type: "web_fetch_20260318", name: "web_fetch", max_uses: 2, max_content_tokens: 6000 },
+        // One search per bottle: each search costs about 1 cent, the biggest part of the bill.
+        { type: "web_search_20250305", name: "web_search", max_uses: 1 },
+        { type: "web_fetch_20250910", name: "web_fetch", max_uses: 1, max_content_tokens: 4000 },
       ],
       messages,
     });
@@ -201,6 +201,15 @@ type Wine = Record<string, unknown> & { vintage?: number | null };
 
 /** Research one wine on the web and return full details (vintage is never changed). */
 async function lookUp(known: Wine, image?: { data: string; media_type: string }, sb?: SupabaseClient, userId?: string) {
+  // Free shortcut: you already have this exact wine and vintage, so reuse what was found then.
+  if (sb && known.producer && known.wine_name && known.vintage != null) {
+    const { data } = await sb.from("wines")
+      .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path")
+      .ilike("producer", String(known.producer)).ilike("wine_name", String(known.wine_name)).eq("vintage", known.vintage)
+      .not("window_to", "is", null).limit(1);
+    if (data?.length) return { ...data[0], vintage: known.vintage };
+  }
+
   const intro = `Known from the label:\n${JSON.stringify(known, null, 2)}\nVintage: ${known.vintage ?? "unknown (do not guess)"}`;
   const content: Block[] = image
     ? [
