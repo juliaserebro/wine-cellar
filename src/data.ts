@@ -5,8 +5,11 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || SUPABASE_URL;
 const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || SUPABASE_PUBLISHABLE_KEY;
 
-/** Demo mode: no Supabase configured yet. Data stays in this browser only and AI is off. */
-export const DEMO = !url || !key;
+/** Show-around link (?tour): a read-only copy of the cellar for friends. Works like demo mode. */
+export const TOUR = typeof location !== "undefined" && new URLSearchParams(location.search).has("tour");
+
+/** Demo mode: no Supabase configured yet, or the show-around. Data stays in this browser only and AI is off. */
+export const DEMO = TOUR || !url || !key;
 
 export const supabase: SupabaseClient | null = DEMO ? null : createClient(url!, key!);
 
@@ -35,7 +38,62 @@ export async function signOut() {
 
 // ---------- wines ----------
 
-const LS_KEY = "cellar-demo-wines";
+const LS_KEY = TOUR ? "winow-tour-wines" : "cellar-demo-wines";
+const TOUR_URL = url ? `${url}/storage/v1/object/public/share/tour.json` : null;
+
+/** Show-around: load the shared copy. A visitor's own changes stay until a newer copy is shared. */
+async function tourLoad(): Promise<Wine[]> {
+  if (!TOUR_URL) return [];
+  const r = await fetch(`${TOUR_URL}?t=${Date.now()}`);
+  if (!r.ok) throw new Error("The show-around copy isn't ready yet.");
+  const copy = (await r.json()) as { version: string; wines: Wine[] };
+  if (localStorage.getItem("winow-tour-version") !== copy.version) {
+    demoSave(copy.wines);
+    localStorage.setItem("winow-tour-version", copy.version);
+  }
+  return demoLoad();
+}
+
+const SHARE_SKIP: (keyof Wine)[] = ["price_paid", "where_bought", "with_whom"];
+
+/** Shrink a stored photo to a small embedded image, so it shows without signing in. */
+async function embedPhoto(path: string | null): Promise<string | null> {
+  if (!path || path.startsWith("data:")) return path;
+  const u = await photoUrl(path);
+  if (!u) return null;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = u;
+  await img.decode();
+  const scale = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * scale);
+  c.height = Math.round(img.naturalHeight * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.72);
+}
+
+/** Publish the show-around copy: all wines without prices paid, shops or who you drank with; photos embedded. */
+export async function publishShareCopy(wines: Wine[], progress?: (done: number) => void): Promise<string> {
+  if (!supabase) throw new Error("Sign in to share.");
+  const out: Wine[] = [];
+  for (const w of wines) {
+    const copy = { ...w } as Record<string, unknown>;
+    for (const k of SHARE_SKIP) copy[k] = null;
+    delete copy.user_id;
+    try { copy.stock_photo_path = await embedPhoto(w.stock_photo_path); } catch { copy.stock_photo_path = null; }
+    // The label photo only shows when there is no bottle photo.
+    try { copy.photo_path = copy.stock_photo_path ? null : await embedPhoto(w.photo_path); } catch { copy.photo_path = null; }
+    out.push(copy as unknown as Wine);
+    progress?.(out.length);
+  }
+  const body = JSON.stringify({ version: new Date().toISOString(), wines: out });
+  const { error } = await supabase.storage.from("share").upload("tour.json", new Blob([body], { type: "application/json" }), { upsert: true, contentType: "application/json", cacheControl: "60" });
+  if (error) throw error;
+  return shareLink();
+}
+
+export const shareLink = () => `${location.origin}${location.pathname}?tour`;
 function demoLoad(): Wine[] {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; }
 }
@@ -44,6 +102,7 @@ function demoSave(w: Wine[]) {
 }
 
 export async function listWines(): Promise<Wine[]> {
+  if (TOUR) return localStorage.getItem("winow-tour-version") && sessionStorage.getItem("winow-tour-loaded") ? demoLoad() : tourLoad().then((w) => { sessionStorage.setItem("winow-tour-loaded", "1"); return w; });
   if (!supabase) return demoLoad();
   const { data, error } = await supabase.from("wines").select("*").order("created_at", { ascending: false });
   if (error) throw error;
@@ -110,6 +169,7 @@ export async function photoUrl(path: string): Promise<string | null> {
 // ---------- AI (Supabase Edge Function "wine-ai") ----------
 
 async function ai<T>(body: Record<string, unknown>): Promise<T> {
+  if (TOUR) throw new Error("Claude is switched off in the show-around. In the real app, Claude does this part.");
   if (!supabase) throw new Error("AI features turn on once Supabase is connected. This preview is demo mode.");
   const { data, error } = await supabase.functions.invoke("wine-ai", { body });
   if (error) {

@@ -98,6 +98,11 @@ Adding keeps running if you switch tabs. A banner shows progress, and the Add bu
 - The title's M is the logo's W turned upside down, in wine red: wine becomes mine.
 - The owner's own corner. Today: counts per verdict, "What you love in a wine" (the words tapped most on Wow and Loved wines), and the Wow and Loved list. Sign out is at the bottom.
 - The full taste profile (phase 3) will live here.
+- **Show it to friends**: "Update the share copy" publishes a copy of the cellar to a public file (storage bucket `share`, file `tour.json`). Prices paid, where bought and who with are left out, and photos are embedded small so they show without signing in. "Send the link" shares the show-around link.
+
+### 2.9 Show-around link (`?tour`)
+- The app address plus `?tour`, with no login. It loads the share copy and works like demo mode: visitors can tap and try everything, and their changes stay on their own phone until a newer copy is shared.
+- Claude is off: label reading, Pick and look-ups show a short note instead. Nothing reaches the owner's data or costs anything.
 
 ### 2.8 Rating: verdict plus optional words
 - **The verdict is required**, one tap. It says only how the wine felt:
@@ -225,6 +230,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **10 Dec 2026 (late night)**
+  - Show-around link for friends and recruiters, with an "Update the share copy" button in Mine (migration 014 adds the public `share` bucket).
   - The logo bar starts lower, clear of the phone's status bar.
   - Ratings: a required verdict (Wow, Loved, Okay, Not me) plus optional words, where and who with, instead of stars. Old stars converted.
   - Log became the **Archive**, inside Cellar, with a verdict filter.
