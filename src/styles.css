@@ -180,4 +180,3 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .mine-title { display: flex; align-items: baseline; }
 .flip-w { display: inline-block; font-family: "Outfit", var(--sans); font-weight: 500; transform: rotate(180deg) translateY(-0.04em); transform-origin: 50% 60%; margin-right: 0.02em; line-height: 1; }
 .share-box { margin-top: 26px; }
-.share-link { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; }

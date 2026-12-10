@@ -98,7 +98,7 @@ Adding keeps running if you switch tabs. A banner shows progress, and the Add bu
 - The title's M is the logo's W turned upside down, in wine red: wine becomes mine.
 - The owner's own corner. Today: counts per verdict, "What you love in a wine" (the words tapped most on Wow and Loved wines), and the Wow and Loved list. Sign out is at the bottom.
 - The full taste profile (phase 3) will live here.
-- **Show it to friends**: "Update the share copy" publishes a copy of the cellar to a public file (storage bucket `share`, file `tour.json`). Prices paid, where bought and who with are left out, and photos are embedded small so they show without signing in. "Send the link" shares the show-around link.
+- **Update the share copy** (a small link at the bottom): publishes a copy of the cellar to a public file (storage bucket `share`, file `tour.json`). Prices paid, where bought and who with are left out, and photos are embedded small so they show without signing in. The show-around link itself is kept outside the app: https://juliaserebro.github.io/wine-cellar/?tour
 
 ### 2.9 Show-around link (`?tour`)
 - The app address plus `?tour`, with no login. It loads the share copy and works like demo mode: visitors can tap and try everything, and their changes stay on their own phone until a newer copy is shared.
@@ -230,6 +230,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **10 Dec 2026 (late night)**
+  - Mine: the share section is now just an "Update the share copy" link, with no explanation or link in the app.
   - Icon links use the full address, so the home-screen icon loads whichever address the app was opened from.
   - Icon files renamed (winow-icon-*.png) so iPhone fetches the new icon instead of a cached or missing one.
   - Show-around link for friends and recruiters, with an "Update the share copy" button in Mine (migration 014 adds the public `share` bucket).
