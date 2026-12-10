@@ -150,3 +150,32 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast button { padding: 8px 14px; background: var(--bg); color: var(--text); }
 .notice { color: #6b4d0f; background: #f6e9d0; border: 1px solid #e5cf9f; padding: 10px 12px; border-radius: 3px; font-size: 14px; }
+
+/* ---------- Phase 2: verdicts, words, archive, Mine, serving ---------- */
+.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+.verdict-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; background: transparent; color: var(--text); border: 1px solid var(--ink-line); border-radius: 3px; padding: 11px 12px; }
+.verdict-btn .v-label { font-family: "Fraunces", Georgia, serif; font-size: 19px; font-weight: 600; }
+.verdict-btn .v-test { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.verdict-btn.on { color: #fff; }
+.verdict-btn.on .v-test { color: rgba(255, 255, 255, 0.85); }
+.rate input, .rate textarea { width: 100%; margin-bottom: 8px; }
+.word-group { margin-bottom: 6px; }
+.word-title { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.chip.small-chip { padding: 6px 10px; font-size: 13px; }
+.rate .chips { gap: 6px; margin-bottom: 10px; }
+.rate .link { display: block; margin: 0 0 12px; }
+.word-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.word { font-size: 12px; border: 1px solid var(--ink-line); border-radius: 2px; padding: 3px 8px; }
+.tasting { margin: 10px 0; }
+.tasting-note { font-family: "Fraunces", Georgia, serif; font-style: italic; }
+.serve { border-top: 1px solid var(--ink-line); border-bottom: 1px solid var(--ink-line); padding: 8px 0; margin: 10px 0; }
+.serve summary { font-weight: 600; cursor: pointer; }
+.serve p { margin: 6px 0; }
+.serve-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.verdict-counts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink-line); border-bottom: 1px solid var(--ink-line); margin: 8px 0 16px; }
+.vc { text-align: center; padding: 10px 0; }
+.vc + .vc { border-left: 1px solid var(--line); }
+.vc-n { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 600; }
+.vc-l { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.mine-title { display: flex; align-items: baseline; }
+.flip-w { display: inline-block; font-family: "Outfit", var(--sans); font-weight: 500; transform: rotate(180deg) translateY(-0.04em); transform-origin: 50% 60%; margin-right: 0.02em; line-height: 1; }

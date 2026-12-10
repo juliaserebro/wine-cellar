@@ -4,7 +4,8 @@ import type { LabelResult, NewWine, Status, Wine } from "./types";
 import { emptyWine, wineTitle } from "./types";
 import { DEMO, insertWines, readLabels, uploadPhoto } from "./data";
 import { cropBox, shrinkPhoto } from "./image";
-import { Photo, Stars } from "./ui";
+import { Photo } from "./ui";
+import { emptyRating, RateForm, ratingPatch, type Rating } from "./rate";
 import { WineForm } from "./WineForm";
 
 type Item = { wine: NewWine; missing: string[]; include: boolean; position?: string; label_text?: string };
@@ -15,9 +16,7 @@ export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onSt
   const [step, setStep] = useState<"start" | "reading" | "confirm" | "saving">("start");
   const [items, setItems] = useState<Item[]>([]);
   const [fridge, setFridge] = useState<Status>("short_term");
-  const [rating, setRating] = useState<number | null>(null);
-  const [note, setNote] = useState("");
-  const [where, setWhere] = useState("");
+  const [rating, setRating] = useState<Rating>(emptyRating());
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -68,7 +67,7 @@ export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onSt
         // A vintage you typed in replaces the "Needs vintage" note; the window is looked up after saving.
         if (w.vintage != null && w.window_to == null && w.window_note === "Needs vintage") w = { ...w, window_note: null };
         if (kind === "tasted") {
-          w = { ...w, status: "tasted", rating, note: note.trim() || null, consumed_date: today, consumed_where: where.trim() || null };
+          w = { ...w, status: "tasted", ...ratingPatch(rating), consumed_date: today };
         } else {
           w = { ...w, status: fridge };
         }
@@ -87,17 +86,17 @@ export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onSt
 
   return (
     <section>
-      <h1>{kind === "fridge" ? "Add to a fridge" : "Tasted elsewhere"}</h1>
+      <h1>{kind === "fridge" ? "Add to a fridge" : "Tasted somewhere"}</h1>
       {step === "start" && (
         <>
           <div className="segmented">
             <button className={kind === "fridge" ? "on" : ""} onClick={() => setKind("fridge")}>Add to fridge</button>
-            <button className={kind === "tasted" ? "on" : ""} onClick={() => setKind("tasted")}>Tasted elsewhere</button>
+            <button className={kind === "tasted" ? "on" : ""} onClick={() => setKind("tasted")}>Tasted somewhere</button>
           </div>
           <p className="muted">
             {kind === "fridge"
               ? "Photograph one label, or a whole shelf with the drawer pulled out. Claude reads every bottle it can see."
-              : "Photograph the label of a wine you had at a restaurant, winery or a friend's. It goes in your log, not a fridge."}
+              : "Photograph the label of a wine you had at a restaurant, winery or a friend's. It goes in your Archive, not a fridge."}
           </p>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
           <button className="big" onClick={() => fileRef.current?.click()}>Take or choose a photo</button>
@@ -131,14 +130,13 @@ export function AddFlow({ done, onState }: { done: (saved: Wine[]) => void; onSt
             </div>
           ) : (
             <div className="form">
-              <Stars value={rating} onChange={setRating} />
-              <input placeholder="Where (restaurant, winery, friend)" value={where} onChange={(e) => setWhere(e.target.value)} />
-              <textarea rows={2} placeholder="Short note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+              <h2>How was it?</h2>
+              <RateForm value={rating} onChange={setRating} whereLabel="Where (restaurant, winery, friend's)" />
             </div>
           )}
           <div className="actions">
-            <button onClick={save} disabled={step === "saving" || count === 0}>
-              {step === "saving" ? "Saving…" : kind === "fridge" ? `Add ${count} bottle${count === 1 ? "" : "s"}` : "Save to log"}
+            <button onClick={save} disabled={step === "saving" || count === 0 || (kind === "tasted" && !rating.verdict)}>
+              {step === "saving" ? "Saving…" : kind === "fridge" ? `Add ${count} bottle${count === 1 ? "" : "s"}` : rating.verdict ? "Save to Archive" : "Pick how it felt"}
             </button>
             <button className="secondary" onClick={() => { setItems([]); setStep("start"); }}>Start over</button>
           </div>

@@ -33,6 +33,27 @@ export function pricePatch(w: Pick<Wine, "price_paid">, est: Partial<Wine>): Par
 }
 export const dollars = (t: number | null | undefined) => (t ? "$".repeat(t) : null);
 
+/** How a wine felt. One is required when you log a drink or a tasting. */
+export type Verdict = "wow" | "loved" | "okay" | "not_me";
+export const VERDICT_ORDER: Verdict[] = ["wow", "loved", "okay", "not_me"];
+export const VERDICT_INFO: Record<Verdict, { label: string; test: string; color: string; tint: string }> = {
+  wow: { label: "Wow", test: "It stopped me mid-sip.", color: "#7b1e34", tint: "#f4dde2" },
+  loved: { label: "Loved", test: "Really good. I'd happily have it again.", color: "#a8455a", tint: "#f8e9ec" },
+  okay: { label: "Okay", test: "Fine, but I won't remember it.", color: "#6f675f", tint: "#ece6dc" },
+  not_me: { label: "Not me", test: "I didn't enjoy it.", color: "#3d3a36", tint: "#e2ddd5" },
+};
+
+/** Optional words to tap after the verdict, like a symptom tracker. */
+export const WORD_GROUPS: { id: string; title: string; words: string[]; after?: Verdict[] }[] = [
+  { id: "why", title: "Why it stood out", after: ["wow", "loved"], words: ["Perfect with the food", "The moment and company", "New to me", "Classic done right", "Kept changing in the glass", "So easy to drink"] },
+  { id: "off", title: "What put me off", after: ["okay", "not_me"], words: ["Too oaky", "Too sweet", "Too sour", "Too tannic", "Too heavy", "Too thin", "Tasted faulty or corked"] },
+  { id: "value", title: "Value and expectations", words: ["Great value", "Fair price", "Overpriced", "Better than expected", "Disappointing"] },
+  { id: "body", title: "Body and feel", words: ["Light", "Medium", "Full", "Fresh and zesty", "Soft and round", "Silky", "Grippy", "Dry", "Off-dry", "Sweet"] },
+  { id: "flavour", title: "Flavours", words: ["Red fruit", "Dark fruit", "Citrus", "Stone or tropical fruit", "Floral", "Herbal", "Earthy", "Spicy", "Oaky or toasty", "Creamy or buttery", "Nutty", "Mineral", "Smoky"] },
+  { id: "finish", title: "Finish", words: ["Short", "Long"] },
+  { id: "next", title: "Next time", words: ["Would order again", "Try more from this winery", "Would gift it", "Not again"] },
+];
+
 export type Status = "short_term" | "long_term" | "drunk" | "tasted";
 
 export interface Wine {
@@ -67,6 +88,9 @@ export interface Wine {
   price_paid: number | null;
   where_bought: string | null;
   rating: number | null;
+  verdict: Verdict | null;
+  words: string[];
+  with_whom: string | null;
   note: string | null;
   consumed_date: string | null;
   consumed_where: string | null;
@@ -117,8 +141,8 @@ export const COLOR_LABEL: Record<Color, string> = {
 export const STATUS_LABEL: Record<Status, string> = {
   short_term: "Short-term fridge",
   long_term: "Long-term fridge",
-  drunk: "Drunk",
-  tasted: "Tasted elsewhere",
+  drunk: "Drank",
+  tasted: "Tasted",
 };
 
 export function emptyWine(): NewWine {
@@ -126,7 +150,7 @@ export function emptyWine(): NewWine {
     producer: null, wine_name: null, vintage: null, color: null, region: null, appellation: null,
     country: null, grapes: [], description: null, window_from: null, window_to: null, peak_from: null,
     peak_to: null, window_basis: "estimate", window_note: null, window_source: null, level: null, price_tier: null, level_note: null, price_estimate_ils: null, price_basis: null, price_source: null, status: "short_term", photo_path: null, stock_photo_path: null,
-    added_date: new Date().toISOString().slice(0, 10), price_paid: null, where_bought: null, rating: null,
+    added_date: new Date().toISOString().slice(0, 10), price_paid: null, where_bought: null, rating: null, verdict: null, words: [], with_whom: null,
     note: null, consumed_date: null, consumed_where: null,
   };
 }

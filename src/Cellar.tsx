@@ -1,12 +1,13 @@
 import { useState } from "react";
-import type { Color, Level, Status, Wine } from "./types";
-import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS } from "./types";
+import type { Color, Level, Status, Verdict, Wine } from "./types";
+import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS, VERDICT_INFO, VERDICT_ORDER } from "./types";
 import { regionLabel } from "./flags";
 import { StageLegend, WineRow } from "./ui";
 import { byUrgency, STAGE_INFO, stageOf, type Stage } from "./windows";
 
 export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void }) {
-  const [fridge, setFridge] = useState<"all" | Status>("all");
+  const [fridge, setFridge] = useState<"all" | "archive" | Status>("all");
+  const [verdict, setVerdict] = useState<"all" | Verdict>("all");
   const [color, setColor] = useState<"all" | Color>("all");
   const [region, setRegion] = useState("all");
   const [stage, setStage] = useState<"all" | Stage>("all");
@@ -14,41 +15,51 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   const [price, setPrice] = useState<"all" | number>("all");
   const [query, setQuery] = useState("");
 
-  const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
+  const archived = wines.filter((w) => w.status === "drunk" || w.status === "tasted");
+  const archive = fridge === "archive";
+  const inFridge = archive ? archived : wines.filter((w) => w.status === "short_term" || w.status === "long_term");
   const regions = [...new Set(inFridge.map(regionLabel).filter(Boolean))].sort();
   // Each filter as a test, so a dropdown can count its options while the other filters stay applied.
   const q = query.trim().toLowerCase();
   const tests = {
-    fridge: (w: Wine) => fridge === "all" || w.status === fridge,
-    search: (w: Wine) => !q || [w.producer, w.wine_name, w.vintage, w.region, w.appellation, w.country, ...w.grapes]
+    fridge: (w: Wine) => fridge === "all" || archive || w.status === fridge,
+    verdict: (w: Wine) => !archive || verdict === "all" || w.verdict === verdict,
+    search: (w: Wine) => !q || [w.producer, w.wine_name, w.vintage, w.region, w.appellation, w.country, ...w.grapes, w.consumed_where, w.note, ...(w.words ?? [])]
       .filter(Boolean).join(" ").toLowerCase().includes(q),
     color: (w: Wine) => color === "all" || w.color === color,
     region: (w: Wine) => region === "all" || regionLabel(w) === region,
-    stage: (w: Wine) => stage === "all" || stageOf(w) === stage,
+    stage: (w: Wine) => archive || stage === "all" || stageOf(w) === stage,
     level: (w: Wine) => level === "all" || w.level === level,
     price: (w: Wine) => price === "all" || w.price_tier === price,
   };
   type Key = keyof typeof tests;
   const passing = (skip?: Key) => inFridge.filter((w) => (Object.keys(tests) as Key[]).every((k) => k === skip || tests[k](w)));
   const count = (skip: Key, ok: (w: Wine) => boolean) => passing(skip).filter(ok).length;
-  const list = passing().sort(byUrgency);
+  const list = archive
+    ? passing().sort((a, b) => (b.consumed_date ?? "").localeCompare(a.consumed_date ?? ""))
+    : passing().sort(byUrgency);
   const filtered = list.length !== inFridge.filter(tests.fridge).length;
 
-  const short = inFridge.filter((w) => w.status === "short_term").length;
+  const fridgeWines = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
+  const short = fridgeWines.filter((w) => w.status === "short_term").length;
 
   return (
     <section>
       <h1>Cellar</h1>
-      <p className="subtitle">Your wine, in two fridges.</p>
+      <p className="subtitle">{archive ? "Every bottle you drank and wine you tasted, newest first." : "Your wine, in two fridges."}</p>
       <div className="segmented">
-        {(["all", "short_term", "long_term"] as const).map((f) => (
+        {(["all", "short_term", "long_term", "archive"] as const).map((f) => (
           <button key={f} className={fridge === f ? "on" : ""} onClick={() => setFridge(f)}>
-            {f === "all" ? `All ${inFridge.length}` : f === "short_term" ? `Short-term ${short}` : `Long-term ${inFridge.length - short}`}
+            {f === "all" ? `All ${fridgeWines.length}` : f === "short_term" ? `Short ${short}` : f === "long_term" ? `Long ${fridgeWines.length - short}` : `Archive ${archived.length}`}
           </button>
         ))}
       </div>
-      <input className="search" type="search" placeholder="Search name, grape, region or year" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input className="search" type="search" placeholder={archive ? "Search name, grape, region, year or place" : "Search name, grape, region or year"} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="filters">
+        {archive && <select value={verdict} onChange={(e) => setVerdict(e.target.value as "all" | Verdict)}>
+          <option value="all">Any verdict</option>
+          {VERDICT_ORDER.map((v) => <option key={v} value={v}>{VERDICT_INFO[v].label} ({count("verdict", (w) => w.verdict === v)})</option>)}
+        </select>}
         <select value={color} onChange={(e) => setColor(e.target.value as "all" | Color)}>
           <option value="all">Any color</option>
           {Object.entries(COLOR_LABEL).map(([v, l]) => <option key={v} value={v}>{l} ({count("color", (w) => w.color === v)})</option>)}
@@ -57,10 +68,10 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
           <option value="all">Any region</option>
           {regions.map((r) => <option key={r} value={r}>{r} ({count("region", (w) => regionLabel(w) === r)})</option>)}
         </select>
-        <select value={stage} onChange={(e) => setStage(e.target.value as "all" | Stage)}>
+        {!archive && <select value={stage} onChange={(e) => setStage(e.target.value as "all" | Stage)}>
           <option value="all">Any stage</option>
           {(Object.keys(STAGE_INFO) as Stage[]).map((s) => <option key={s} value={s}>{STAGE_INFO[s].label} ({count("stage", (w) => stageOf(w) === s)})</option>)}
-        </select>
+        </select>}
         {SHOW_LEVELS && <select value={level} onChange={(e) => setLevel(e.target.value as "all" | Level)}>
           <option value="all">Any level</option>
           {LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_INFO[l].label} ({count("level", (w) => w.level === l)})</option>)}
@@ -71,8 +82,10 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
         </select>
       </div>
       {filtered && <p className="result-count">{list.length} bottle{list.length === 1 ? "" : "s"} match{list.length === 1 ? "es" : ""}</p>}
-      {list.length === 0 ? <p className="muted">No bottles match.</p> : list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
-      <StageLegend />
+      {list.length === 0
+        ? <p className="muted">{archive && archived.length === 0 ? "Bottles you drink and wines you taste somewhere else land here, with how they felt." : "No bottles match."}</p>
+        : list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+      {!archive && <StageLegend />}
     </section>
   );
 }

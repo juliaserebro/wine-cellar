@@ -1,7 +1,7 @@
 # WINOW — Product Spec
 
 *Living document. Update it in the same change as any feature change (see "How to keep this spec current" at the end).*
-*Last updated: 10 Dec 2026 (night).*
+*Last updated: 10 Dec 2026 (late night).*
 
 ## 1. Purpose
 
@@ -26,10 +26,10 @@ It answers four questions:
 
 The WINOW wordmark sits centred at the top of every screen, with a thin line under it. It stays in place while scrolling.
 
-The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Log**. The tab bar always sits above the content.
+The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button that pulses while an add is running), **Pick** and **Mine** (its icon is a W, for wine, above the word Mine: my wines). The tab bar always sits above the content.
 
 ### 2.1 Now (home)
-- A **"Your next bottle"** card shows the number 1 bottle with its photo, deadline and level. **Open it** opens the bottle. **Another** steps to the next bottle in the list.
+- A **"Your next bottle"** card shows the number 1 bottle with its photo, deadline, level and serving temperature. **Open it** opens the bottle. **Another** steps to the next bottle in the list.
 - Shows bottles from both fridges that need attention, grouped by stage in this order: **Past peak**, **Drink soon**, **At peak**.
 - Bottles are **numbered 1, 2, 3…** in the order to open them. The order is: stage first, then the deadline, then the end of the peak.
   - For Drink soon and Past peak, the deadline is the drink-by year.
@@ -42,7 +42,7 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 - "What do the stages mean?" opens a legend.
 
 ### 2.2 Cellar
-- A fridge switch: All / Short-term / Long-term, with counts.
+- A switch: All / Short / Long / **Archive**, with counts. Archive holds every bottle drunk and every wine tasted somewhere, newest first, with a verdict filter (Wow, Loved, Okay, Not me) instead of the stage filter. Search also covers the place, the note and the tapped words.
 - A **search box** for name, producer, grape, region or year.
 - Filters: color, region, stage, level and price. Every option shows how many bottles it has, given the other filters, for example "White (4)". When anything is filtered or searched, a line says how many bottles match.
   - The region filter starts with the two-letter country code, for example "FR · Beaujolais". If only the country is known, it shows just the code, for example "IL".
@@ -51,6 +51,7 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 ### 2.3 Bottle row (used everywhere)
 - Left: the bottle photo, "Producer, Wine", then "vintage · color · flag + region", then the level in bold with its mark, then the $ range in grey.
 - Right: the stage badge, then the window in short years ("2024–28"), then the best years ("best 2025–27"). Years are shortened when both are in the same century.
+- Archive rows show the verdict, "Drank" or "Tasted", and the date on the right instead of the stage.
 - **Swipe left** reveals Delete. A long swipe deletes at once.
   - Every delete shows an **Undo** toast for 5 seconds before it is final.
 
@@ -62,8 +63,10 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
   - Level badge and why it got that level.
   - Price: either "You paid ₪X" or "About ₪X in Israel (Israeli shop price / price abroad + 40% import estimate / estimate)", with a source link.
   - Description, fridge, price paid and where bought.
+  - **How to serve** (fold-out): temperature, whether to decant, and which glass. These are rules of thumb from the color and age, not a lookup. Older reds (12+ years): stand upright, pour gently or decant just before. Young reds (6 years or less): 30–60 minutes of air. It assumes both fridges keep wine cool and the room is warm.
+  - For archived wines: the verdict, date, place, who with, the tapped words and the note. An archived wine without a verdict shows "Add how it was".
 - **Actions**:
-  - **Drank it**: choose a 1–5 star rating and add a short note. The bottle then moves to the Log.
+  - **Drank it**: rate it (see 2.8). The bottle then moves to the Archive.
   - **Move to short-term / long-term**: one tap.
   - **Edit**: change any field.
   - **Look up again**: runs a fresh web lookup that never reuses saved data. It keeps the vintage, fridge, notes, a window the owner set, a price they typed and the color they chose.
@@ -80,6 +83,8 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 3. A confirm screen lists each bottle. **The only question it ever asks is the vintage**, when the year isn't visible. Grapes are never required.
 4. Choose which fridge the bottles go in, then save.
 
+**Tasted somewhere**: the switch at the top of Add logs a wine had outside the fridges (restaurant, winery, a friend's). Same photo and lookup, then the rating (see 2.8) with where. It goes straight to the Archive.
+
 Adding keeps running if you switch tabs. A banner shows progress, and the Add button pulses. If a vintage is typed on the confirm screen, the drinking window is found in the background after saving.
 
 ### 2.6 Pick (occasion picker)
@@ -89,9 +94,21 @@ Adding keeps running if you switch tabs. A banner shows progress, and the Add bu
   - It avoids "Best to wait" bottles.
   - For special occasions it favours Special and Collector bottles. For casual ones it favours Everyday and Discovery.
 
-### 2.7 Log
-- Bottles that have been drunk, with date, place, stars and note.
-- The status "tasted elsewhere" exists in the data, but there is no screen to add one yet (see open items).
+### 2.7 Mine
+- The title's M is the logo's W turned upside down, in wine red: wine becomes mine.
+- The owner's own corner. Today: counts per verdict, "What you love in a wine" (the words tapped most on Wow and Loved wines), and the Wow and Loved list. Sign out is at the bottom.
+- The full taste profile (phase 3) will live here.
+
+### 2.8 Rating: verdict plus optional words
+- **The verdict is required**, one tap. It says only how the wine felt:
+  - **Wow**: it stopped me mid-sip.
+  - **Loved**: really good, I'd happily have it again.
+  - **Okay**: fine, but I won't remember it.
+  - **Not me**: I didn't enjoy it.
+- **Words are optional**, tap any number, like a symptom tracker. First shown: the group that fits the verdict ("Why it stood out" after Wow or Loved, "What put me off" after Okay or Not me) plus "Value and expectations". "More words" opens Body and feel, Flavours, Finish and Next time.
+  - Value and expectations: Great value, Fair price, Overpriced, Better than expected, Disappointing.
+- Also optional: where (defaults to Home for bottles from the fridge), who with, and a line to remember it by. The date is saved automatically.
+- Old 1–5 star ratings were converted: 5 Wow, 4 Loved, 3 Okay, 1–2 Not me.
 
 ## 3. Drinking stages
 
@@ -155,7 +172,7 @@ How they look: the level is bold, with a small drawn mark: none for Everyday, a 
 | Identity | producer, wine_name, vintage, color (red, white, rose, orange, sparkling, sweet), region, appellation, country, grapes[], description |
 | Window | window_from, window_to, peak_from, peak_to, window_basis (sourced, estimate, manual), window_note, window_source |
 | Level and price | level, level_note, price_tier (1–4), price_estimate_ils, price_basis (israel, import_estimate, estimate), price_source, price_paid (₪), where_bought |
-| Status | status (short_term, long_term, drunk, tasted), added_date, consumed_date, consumed_where, rating (1–5), note |
+| Status | status (short_term, long_term, drunk, tasted), added_date, consumed_date, consumed_where, verdict (wow, loved, okay, not_me), words[], with_whom, note, rating (old 1–5 stars, no longer used) |
 | Photos | photo_path (own label photo, a storage path or a small embedded image), stock_photo_path (verified online bottle photo) |
 
 - **Security:** row-level security means each row is visible only to its owner. Photos are in a private storage bucket, in per-user folders.
@@ -195,18 +212,24 @@ The Claude API key exists only as a Supabase secret, never in the app.
 - Drinking windows, best years, levels and prices are mostly **Claude estimates**. Windows only count as "sourced" when a link is found.
 - The shekel/dollar rate (3.6) and the 40% import markup are fixed estimates.
 - Bottles loaded from chat got their levels and windows from Claude's knowledge without a web search. Their Israeli prices are filled in by a background lookup when the app is opened.
-- There is no "tasted elsewhere" entry screen yet.
+- How to serve uses general rules by color and age, not the specific wine.
 - Quantity isn't tracked: two identical bottles are two rows.
 
 ## 9. Open items and ideas
 
-- A screen for logging wines tasted elsewhere.
+- Taste profile in Mine, Vivino import and old photos (phase 3).
 - Suggestions for moving bottles between fridges, such as long-term bottles that are now Drink soon.
 - A quantity field for duplicate bottles.
 - Letting the owner edit the best years directly.
 
 ## 10. Changelog
 
+- **10 Dec 2026 (late night)**
+  - Ratings: a required verdict (Wow, Loved, Okay, Not me) plus optional words, where and who with, instead of stars. Old stars converted.
+  - Log became the **Archive**, inside Cellar, with a verdict filter.
+  - "Tasted somewhere" entry in Add now uses the new rating.
+  - How to serve on each bottle, and the serving temperature on the next-bottle card.
+  - New **Mine** tab (replaces Log): verdict counts, words you love, Wow and Loved wines.
 - **10 Dec 2026 (night)**
   - New app icon: the stain-ring clock with corkscrew hands, on white.
 - **10 Dec 2026 (evening)**

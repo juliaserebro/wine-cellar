@@ -8,13 +8,13 @@ import { Home } from "./Home";
 import { Cellar } from "./Cellar";
 import { Picker } from "./Picker";
 import { AddFlow } from "./AddFlow";
-import { LogView } from "./LogView";
+import { Mine } from "./Mine";
 import { Detail } from "./Detail";
 import { DeleteContext } from "./swipe";
 import { pricePatch, wineTitle } from "./types";
 import { Wordmark } from "./brand";
 
-type Tab = "home" | "cellar" | "add" | "pick" | "log";
+type Tab = "home" | "cellar" | "add" | "pick" | "mine";
 
 const I = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -26,7 +26,8 @@ const TABS: { id: Tab; icon: React.ReactNode; label: string }[] = [
   { id: "cellar", icon: I("M4 4h16v16H4zM4 10h16M4 15h16M9 4v16M15 4v16"), label: "Cellar" },
   { id: "add", icon: I("M12 5v14M5 12h14"), label: "Add" },
   { id: "pick", icon: I("M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8 21h8"), label: "Pick" },
-  { id: "log", icon: I("M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"), label: "Log" },
+  // A W (wine) over the label "Mine": my wines.
+  { id: "mine", icon: I("M3 5l4 14 5-10 5 10 4-14"), label: "Mine" },
 ];
 
 export default function App() {
@@ -169,11 +170,8 @@ export default function App() {
           </button>
         )}
         {tab === "pick" && <Picker wines={shown} open={setOpen} />}
-        {tab === "log" && (
-          <>
-            <LogView wines={shown} open={setOpen} />
-            {!DEMO && <button className="link" onClick={() => signOut()}>Sign out</button>}
-          </>
+        {tab === "mine" && (
+          <Mine wines={shown} open={setOpen} footer={!DEMO && <button className="link" onClick={() => signOut()}>Sign out</button>} />
         )}
       </main>
       <nav className="tabs">

@@ -6,6 +6,7 @@ import { STAGE_INFO, STAGE_ORDER, stageOf, windowLines } from "./windows";
 import { LevelMark } from "./brand";
 import { place } from "./flags";
 import { SwipeRow } from "./swipe";
+import { VerdictBadge } from "./rate";
 
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
@@ -60,6 +61,13 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
         <LevelBadge wine={wine} />
         {extra}
       </div>
+      {!inFridge && (
+        <div className="row-side">
+          <VerdictBadge verdict={wine.verdict} />
+          <div className="yr">{wine.status === "tasted" ? "Tasted" : "Drank"}</div>
+          {wine.consumed_date && <div className="yr2">{new Date(wine.consumed_date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>}
+        </div>
+      )}
       {inFridge && (
         <div className="row-side">
           <StageBadge wine={wine} />
@@ -69,18 +77,6 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
       )}
     </button>
     </SwipeRow>
-  );
-}
-
-export function Stars({ value, onChange }: { value: number | null; onChange?: (n: number) => void }) {
-  return (
-    <span className="stars">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" disabled={!onChange} onClick={() => onChange?.(n)} className={value && n <= value ? "on" : ""}>
-          ★
-        </button>
-      ))}
-    </span>
   );
 }
 
