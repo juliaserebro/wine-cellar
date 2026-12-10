@@ -1,12 +1,12 @@
 import type { Wine } from "./types";
 import { StageLegend, WineRow } from "./ui";
-import { HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
+import { byUrgency, drinkByText, HOME_STAGES, STAGE_INFO, stageOf } from "./windows";
 
 export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: Wine) => void; onLoadSamples?: () => void }) {
   const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
   const urgent = inFridge
     .filter((w) => HOME_STAGES.includes(stageOf(w)))
-    .sort((a, b) => STAGE_INFO[stageOf(a)].urgency - STAGE_INFO[stageOf(b)].urgency || (a.window_to ?? 0) - (b.window_to ?? 0));
+    .sort(byUrgency);
   const needsInfo = inFridge.filter((w) => stageOf(w) === "unknown");
 
   if (inFridge.length === 0) {
@@ -22,7 +22,7 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
   return (
     <section>
       <h1>Drink soon</h1>
-      <p className="subtitle">Bottles to open before they fade, most urgent first.</p>
+      <p className="subtitle">Bottles to open before they fade, numbered from the one to open first.</p>
       {urgent.length === 0 ? (
         <p className="calm">Nothing urgent. All {inFridge.length} bottles have time left.</p>
       ) : (
@@ -35,7 +35,10 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
                 <span className="dot" style={{ background: STAGE_INFO[stage].color }} />
                 {STAGE_INFO[stage].label} <span className="count">{list.length}</span>
               </h2>
-              {list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+              {list.map((w) => (
+                <WineRow key={w.id} wine={w} onOpen={() => open(w)}
+                  extra={<div className="drink-by"><span className="rank">{urgent.indexOf(w) + 1}</span>{drinkByText(w)}</div>} />
+              ))}
             </div>
           );
         })

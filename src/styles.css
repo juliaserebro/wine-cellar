@@ -122,3 +122,5 @@ form.inline { display: flex; gap: 8px; margin-bottom: 18px; }
 .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast button { padding: 8px 14px; }
 .notice { color: var(--gold-2); background: rgba(201,163,90,0.1); border: 1px solid rgba(201,163,90,0.3); padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.drink-by { margin-top: 4px; font-size: 13px; color: var(--gold); display: flex; align-items: center; gap: 6px; }
+.drink-by .rank { min-width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #120a0d; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Color, Status, Wine } from "./types";
 import { COLOR_LABEL } from "./types";
 import { StageLegend, WineRow } from "./ui";
-import { STAGE_INFO, stageOf, type Stage } from "./windows";
+import { byUrgency, STAGE_INFO, stageOf, type Stage } from "./windows";
 
 export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void }) {
   const [fridge, setFridge] = useState<"all" | Status>("all");
@@ -17,7 +17,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
     .filter((w) => color === "all" || w.color === color)
     .filter((w) => region === "all" || (w.region || w.country) === region)
     .filter((w) => stage === "all" || stageOf(w) === stage)
-    .sort((a, b) => STAGE_INFO[stageOf(a)].urgency - STAGE_INFO[stageOf(b)].urgency);
+    .sort(byUrgency);
 
   const short = inFridge.filter((w) => w.status === "short_term").length;
 

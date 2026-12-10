@@ -47,3 +47,23 @@ export function windowText(w: Pick<Wine, "window_from" | "window_to" | "window_b
   const range = w.window_from ? `${w.window_from}–${w.window_to ?? "?"}` : `until ${w.window_to}`;
   return `${range} · ${basis}`;
 }
+
+/** Most urgent first: stage, then the window that ends soonest, then the peak that ends soonest. */
+export function byUrgency(a: Wine, b: Wine) {
+  const far = 9999;
+  return (
+    STAGE_INFO[stageOf(a)].urgency - STAGE_INFO[stageOf(b)].urgency ||
+    (a.window_to ?? far) - (b.window_to ?? far) ||
+    (a.peak_to ?? a.window_to ?? far) - (b.peak_to ?? b.window_to ?? far) ||
+    (a.window_from ?? far) - (b.window_from ?? far)
+  );
+}
+
+/** Plain-words deadline, e.g. "Drink by end of 2026 · this year". */
+export function drinkByText(w: Pick<Wine, "window_to">, year = new Date().getFullYear()) {
+  const to = w.window_to;
+  if (to == null) return null;
+  if (year > to) return `Window ended in ${to} · open it now`;
+  const left = to - year;
+  return `Drink by end of ${to} · ${left === 0 ? "this year" : left === 1 ? "1 year left" : `${left} years left`}`;
+}
