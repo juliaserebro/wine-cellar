@@ -32,7 +32,7 @@ export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => voi
   const s = STAGE_INFO[stageOf(wine)];
   return (
     <button className="wine-row" onClick={onOpen} style={{ ["--stage" as string]: s.color }}>
-      <Photo path={wine.photo_path} className="thumb" />
+      <Photo path={wine.stock_photo_path || wine.photo_path} className="thumb" />
       <div className="wine-row-text">
         <div className="wine-title">{wineTitle(wine)}</div>
         <div className="meta">

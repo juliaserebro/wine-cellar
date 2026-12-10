@@ -93,7 +93,7 @@ export function WineForm({ wine, onChange, missing = [], full = true }: Props) {
               <input inputMode="numeric" value={wine.window_to ?? ""} onChange={(e) => onChange({ ...wine, window_to: num(e.target.value), window_basis: "manual" })} />
             </label>
           </div>
-          {wine.window_note && <p className="muted small">{wine.window_basis === "manual" ? "You set this window." : `Estimate: ${wine.window_note}`}</p>}
+          {wine.window_note && <p className="muted small">{wine.window_basis === "manual" ? "You set this window." : wine.window_note}</p>}
           <label>
             <span>Description</span>
             <textarea rows={2} value={wine.description ?? ""} onChange={(e) => set("description", str(e.target.value))} />

@@ -40,7 +40,8 @@ export function stageOf(w: Pick<Wine, "window_from" | "window_to" | "peak_from" 
 }
 
 export function windowText(w: Pick<Wine, "window_from" | "window_to" | "window_basis">) {
+  const basis = w.window_basis === "manual" ? "your setting" : w.window_basis === "sourced" ? "sourced" : "estimate";
   if (w.window_to == null && w.window_from == null) return "No window yet";
   const range = w.window_from ? `${w.window_from}–${w.window_to ?? "?"}` : `until ${w.window_to}`;
-  return `${range} · ${w.window_basis === "manual" ? "your setting" : "estimate"}`;
+  return `${range} · ${basis}`;
 }

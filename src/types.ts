@@ -17,10 +17,12 @@ export interface Wine {
   window_to: number | null;
   peak_from: number | null;
   peak_to: number | null;
-  window_basis: "estimate" | "manual";
+  window_basis: "sourced" | "estimate" | "manual";
   window_note: string | null;
+  window_source: string | null;
   status: Status;
   photo_path: string | null;
+  stock_photo_path: string | null;
   added_date: string | null;
   price_paid: number | null;
   where_bought: string | null;
@@ -47,7 +49,10 @@ export interface LabelResult {
   window_to: number | null;
   peak_from: number | null;
   peak_to: number | null;
+  window_basis: "sourced" | "estimate";
   window_note: string | null;
+  window_source: string | null;
+  stock_photo_path: string | null;
   position: string;
   missing: string[];
   label_text: string;
@@ -73,7 +78,7 @@ export function emptyWine(): NewWine {
   return {
     producer: null, wine_name: null, vintage: null, color: null, region: null, appellation: null,
     country: null, grapes: [], description: null, window_from: null, window_to: null, peak_from: null,
-    peak_to: null, window_basis: "estimate", window_note: null, status: "short_term", photo_path: null,
+    peak_to: null, window_basis: "estimate", window_note: null, window_source: null, status: "short_term", photo_path: null, stock_photo_path: null,
     added_date: new Date().toISOString().slice(0, 10), price_paid: null, where_bought: null, rating: null,
     note: null, consumed_date: null, consumed_where: null,
   };

@@ -129,8 +129,9 @@ export function readLabels(imageBase64: string) {
   return ai<{ wines: LabelResult[] }>({ action: "read_labels", image_base64: imageBase64, media_type: "image/jpeg" });
 }
 
-export function estimateWine(wine: Partial<Wine>) {
-  return ai<{ wine: Partial<Wine> }>({ action: "estimate", wine });
+/** Web lookup for one wine. With wantPhoto, also finds and stores a clean bottle photo. */
+export function researchWine(wine: Partial<Wine>, wantPhoto = false) {
+  return ai<{ wine: Partial<Wine> }>({ action: "research", wine, want_photo: wantPhoto });
 }
 
 export function pickBottles(occasion: string, bottles: unknown[]) {

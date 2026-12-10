@@ -2,7 +2,7 @@ import { useState } from "react";
 import { errMsg } from "./errors";
 import type { NewWine, Wine } from "./types";
 import { COLOR_LABEL, STATUS_LABEL, wineTitle } from "./types";
-import { deleteWine, estimateWine, updateWine } from "./data";
+import { DEMO, deleteWine, researchWine, updateWine } from "./data";
 import { Photo, StageBadge, Stars } from "./ui";
 import { WineForm } from "./WineForm";
 import { windowText } from "./windows";
@@ -31,17 +31,35 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
 
   const save = () => run(async () => {
     let patch: Partial<Wine> = { ...draft };
-    // Vintage added or changed and the window is still Claude's: ask for a fresh estimate.
-    if (draft.vintage !== wine.vintage && draft.window_basis === "estimate") {
+    // Vintage added or changed and the window isn't your own: look it up for the new vintage.
+    if (draft.vintage !== wine.vintage && draft.window_basis !== "manual") {
       try {
-        const { wine: est } = await estimateWine({ ...draft, window_from: null, window_to: null });
+        const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null });
         patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
-          peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_note: est.window_note ?? null,
-          description: draft.description || est.description || null };
-      } catch { /* demo mode or AI error: save without a new estimate */ }
+              peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
+              window_note: est.window_note ?? null, window_source: est.window_source ?? null };
+      } catch { /* demo mode or AI error: save without a new window */ }
     }
     delete (patch as Partial<Wine> & { id?: string }).id;
     delete patch.created_at;
+    await updateWine(wine.id, patch);
+  });
+
+  // Re-run the web lookup: fills every field except vintage, fridge and your notes,
+  // and finds a bottle photo if there isn't one yet.
+  const lookUpAgain = () => run(async () => {
+    const { wine: est } = await researchWine(wine, !wine.stock_photo_path);
+    const patch: Partial<Wine> = {};
+    for (const k of ["producer", "wine_name", "color", "region", "appellation", "country", "description"] as const) {
+      if (est[k]) (patch as Record<string, unknown>)[k] = est[k];
+    }
+    if (est.grapes?.length) patch.grapes = est.grapes;
+    if (wine.window_basis !== "manual" && est.window_to != null) {
+      Object.assign(patch, { window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
+        peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate", window_note: est.window_note ?? null,
+        window_source: est.window_source ?? null });
+    }
+    if (est.stock_photo_path) patch.stock_photo_path = est.stock_photo_path;
     await updateWine(wine.id, patch);
   });
 
@@ -55,14 +73,20 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
         <button className="close" onClick={close} aria-label="Close">✕</button>
         {mode === "view" && (
           <>
-            <Photo path={wine.photo_path} className="hero" />
+            <Photo path={wine.stock_photo_path || wine.photo_path} className="hero" />
+            {wine.stock_photo_path && wine.photo_path && <Photo path={wine.photo_path} className="label-thumb" />}
             <h2>{wineTitle(wine)}</h2>
             <p className="muted">
               {[wine.vintage ?? "Vintage unknown", wine.color ? COLOR_LABEL[wine.color] : null, wine.grapes.join(", ")].filter(Boolean).join(" · ")}
             </p>
             <p className="muted">{[wine.appellation, wine.region, wine.country].filter(Boolean).join(", ")}</p>
             {inFridge && <p><StageBadge wine={wine} /> <span className="muted small">{windowText(wine)}</span></p>}
-            {wine.window_note && wine.window_basis === "estimate" && <p className="muted small">{wine.window_note}</p>}
+            {wine.window_note && wine.window_basis !== "manual" && (
+              <p className="muted small">
+                {wine.window_note}
+                {wine.window_source && <> <a href={wine.window_source} target="_blank" rel="noreferrer">Source</a></>}
+              </p>
+            )}
             {wine.description && <p>{wine.description}</p>}
             {!inFridge && (
               <div>
@@ -76,6 +100,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
               {inFridge && <button onClick={() => setMode("drink")}>Drank it</button>}
               {inFridge && <button className="secondary" onClick={move} disabled={busy}>Move to {wine.status === "short_term" ? "long-term" : "short-term"}</button>}
               <button className="secondary" onClick={() => setMode("edit")}>Edit</button>
+              {!DEMO && <button className="secondary" onClick={lookUpAgain} disabled={busy}>{busy ? "Looking up…" : "Look up again"}</button>}
               <button className="danger" onClick={remove} disabled={busy}>Delete</button>
             </div>
           </>

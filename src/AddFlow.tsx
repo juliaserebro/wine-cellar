@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { LabelResult, NewWine, Status } from "./types";
 import { emptyWine, wineTitle } from "./types";
-import { DEMO, estimateWine, insertWines, readLabels, uploadPhoto } from "./data";
+import { DEMO, insertWines, readLabels, researchWine, uploadPhoto } from "./data";
 import { shrinkPhoto } from "./image";
-import { Stars } from "./ui";
+import { Photo, Stars } from "./ui";
 import { WineForm } from "./WineForm";
 
 type Item = { wine: NewWine; missing: string[]; include: boolean; position?: string; label_text?: string };
@@ -61,14 +61,14 @@ export function AddFlow({ done }: { done: () => void }) {
       const ready: NewWine[] = [];
       for (const it of chosen) {
         let w = { ...it.wine };
-        // Vintage was missing and has now been given: get a window for it.
-        if (!DEMO && w.window_to == null && w.window_basis === "estimate" && (w.producer || w.wine_name)) {
+        // Vintage was missing and you've now given it: look up the window for that vintage.
+        if (!DEMO && w.vintage != null && w.window_to == null && w.window_basis !== "manual" && (w.producer || w.wine_name)) {
           try {
-            const { wine: est } = await estimateWine(w);
+            const { wine: est } = await researchWine(w);
             w = { ...w, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
-              peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null,
-              window_note: est.window_note ?? w.window_note, description: w.description || est.description || null };
-          } catch { /* save anyway; window can be set later */ }
+              peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
+              window_note: est.window_note ?? null, window_source: est.window_source ?? null };
+          } catch { /* save anyway; "Look up again" can fill it later */ }
         }
         if (kind === "tasted") {
           w = { ...w, status: "tasted", rating, note: note.trim() || null, consumed_date: today, consumed_where: where.trim() || null };
@@ -107,7 +107,7 @@ export function AddFlow({ done }: { done: () => void }) {
           <button className="link" onClick={manual}>Add without a photo</button>
         </>
       )}
-      {step === "reading" && <p className="muted">Reading the label… this can take up to a minute for a full shelf.</p>}
+      {step === "reading" && <p className="muted">Reading the labels and looking each wine up online… this takes about a minute (a bit longer for a full shelf).</p>}
       {(step === "confirm" || step === "saving") && (
         <>
           {items.length > 1 && <p className="muted">Found {items.length} bottles. Untick any you don't want to add.</p>}
@@ -120,7 +120,8 @@ export function AddFlow({ done }: { done: () => void }) {
               </label>
               {it.include && (
                 <>
-                  {it.missing.length > 0 && <p className="ask">Couldn't read: {it.missing.join(", ")}. Please fill in below.</p>}
+                  {it.missing.includes("vintage") && <p className="ask">The vintage isn't visible on this bottle. Which year is it?</p>}
+                  {it.wine.stock_photo_path && <Photo path={it.wine.stock_photo_path} className="found" />}
                   <WineForm wine={it.wine} missing={it.missing} onChange={(w) => update(i, { wine: w })} />
                 </>
               )}

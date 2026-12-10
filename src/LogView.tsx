@@ -12,7 +12,7 @@ export function LogView({ wines, open }: { wines: Wine[]; open: (w: Wine) => voi
       {log.length === 0 && <p className="muted">Bottles you drink and wines you taste elsewhere show up here.</p>}
       {log.map((w) => (
         <button key={w.id} className="wine-row" onClick={() => open(w)}>
-          <Photo path={w.photo_path} className="thumb" />
+          <Photo path={w.stock_photo_path || w.photo_path} className="thumb" />
           <div className="wine-row-text">
             <div className="wine-title">{wineTitle(w)} {w.vintage ?? ""}</div>
             <Stars value={w.rating} />

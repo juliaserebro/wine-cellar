@@ -23,14 +23,16 @@ create table if not exists public.wines (
   window_to     int,
   peak_from     int,
   peak_to       int,
-  window_basis  text not null default 'estimate' check (window_basis in ('estimate','manual')),
+  window_basis  text not null default 'estimate' check (window_basis in ('sourced','estimate','manual')),
+  window_source text,                -- URL when the window comes from a published source
   window_note   text,
 
   -- Where it is
   status        text not null default 'short_term'
                 check (status in ('short_term','long_term','drunk','tasted')),
 
-  photo_path    text,                -- path inside the "labels" storage bucket
+  photo_path    text,                -- your label photo, inside the "labels" storage bucket
+  stock_photo_path text,             -- clean bottle photo found online, same bucket
   added_date    date not null default current_date,
   price_paid    numeric,
   where_bought  text,
