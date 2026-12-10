@@ -47,9 +47,9 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
   });
 
   // Re-run the web lookup: fills every field except vintage, fridge and your notes,
-  // and finds a bottle photo if there isn't one yet.
+  // and looks for a verified bottle photo.
   const lookUpAgain = () => run(async () => {
-    const { wine: est } = await researchWine(wine, !wine.stock_photo_path);
+    const { wine: est } = await researchWine(wine, true);
     const patch: Partial<Wine> = {};
     for (const k of ["producer", "wine_name", "color", "region", "appellation", "country", "description"] as const) {
       if (est[k]) (patch as Record<string, unknown>)[k] = est[k];
