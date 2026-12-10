@@ -15,6 +15,14 @@ export const LEVEL_ORDER: Level[] = ["everyday", "discovery", "special", "collec
 
 /** Typical shop price: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. */
 export const PRICE_TIER_LABEL: Record<number, string> = { 1: "under $15", 2: "$15–40", 3: "$40–100", 4: "over $100" };
+/** Prices you type are in Israeli shekels; about 3.6 shekels to the dollar (approximate). */
+export const SHEKELS_PER_DOLLAR = 3.6;
+/** $ tier from the price you paid, in shekels. */
+export function tierFromPaid(shekels: number | null): number | null {
+  if (shekels == null || !(shekels > 0)) return null;
+  const usd = shekels / SHEKELS_PER_DOLLAR;
+  return usd < 15 ? 1 : usd <= 40 ? 2 : usd <= 100 ? 3 : 4;
+}
 export const dollars = (t: number | null | undefined) => (t ? "$".repeat(t) : null);
 
 export type Status = "short_term" | "long_term" | "drunk" | "tasted";

@@ -1,5 +1,5 @@
 import type { Color, Level, NewWine } from "./types";
-import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS } from "./types";
+import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS, tierFromPaid } from "./types";
 
 const QUESTIONS: Record<string, string> = {
   vintage: "Which vintage? (leave empty if non-vintage)",
@@ -116,8 +116,11 @@ export function WineForm({ wine, onChange, missing = [], full = true }: Props) {
           </label>
           <div className="row2">
             <label>
-              <span>Price paid</span>
-              <input inputMode="decimal" value={wine.price_paid ?? ""} onChange={(e) => set("price_paid", num(e.target.value))} />
+              <span>Price paid (₪)</span>
+              <input inputMode="decimal" value={wine.price_paid ?? ""} onChange={(e) => {
+                const paid = num(e.target.value);
+                onChange({ ...wine, price_paid: paid, price_tier: tierFromPaid(paid) ?? wine.price_tier });
+              }} />
             </label>
             <label>
               <span>Where bought</span>

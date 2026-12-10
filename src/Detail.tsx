@@ -113,7 +113,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
                 {wine.note && <p>{wine.note}</p>}
               </div>
             )}
-            {inFridge && <p className="muted small">{STATUS_LABEL[wine.status]}{wine.price_paid ? ` · paid ${wine.price_paid}` : ""}{wine.where_bought ? ` · from ${wine.where_bought}` : ""}</p>}
+            {inFridge && <p className="muted small">{STATUS_LABEL[wine.status]}{wine.price_paid ? ` · paid ₪${wine.price_paid}` : ""}{wine.where_bought ? ` · from ${wine.where_bought}` : ""}</p>}
             <div className="actions">
               {inFridge && <button onClick={() => setMode("drink")}>Drank it</button>}
               {inFridge && <button className="secondary" onClick={move} disabled={busy}>Move to {wine.status === "short_term" ? "long-term" : "short-term"}</button>}
