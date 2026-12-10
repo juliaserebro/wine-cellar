@@ -136,6 +136,10 @@ export function researchWine(wine: Partial<Wine>, wantPhoto = false) {
   return ai<{ wine: Partial<Wine> }>({ action: "research", wine, want_photo: wantPhoto });
 }
 
+export function priceWine(wine: Partial<Wine>) {
+  return ai<{ price: Partial<Wine> }>({ action: "price", wine });
+}
+
 export function rateWines(bottles: unknown[]) {
   return ai<{ ratings: { id: string; level: Wine["level"]; price_tier: number; level_note: string | null }[] }>({ action: "rate", bottles });
 }

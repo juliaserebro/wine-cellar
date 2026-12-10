@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { errMsg } from "./errors";
 import type { NewWine, Wine } from "./types";
-import { COLOR_LABEL, LEVEL_INFO, SHOW_LEVELS, PRICE_TIER_LABEL, STATUS_LABEL, wineTitle } from "./types";
+import { pricePatch, COLOR_LABEL, LEVEL_INFO, SHOW_LEVELS, PRICE_TIER_LABEL, STATUS_LABEL, wineTitle } from "./types";
 import { DEMO, deleteWine, researchWine, updateWine } from "./data";
 import { LevelBadge, Photo, StageBadge, Stars } from "./ui";
 import { WineForm } from "./WineForm";
@@ -41,7 +41,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
         patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
               peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
               window_note: est.window_note ?? null, window_source: est.window_source ?? null,
-              ...(est.level ? { level: est.level, price_tier: est.price_tier ?? null, level_note: est.level_note ?? null } : {}) };
+              ...(est.level ? { level: est.level, level_note: est.level_note ?? null } : {}), ...pricePatch(draft, est) };
       } catch (e) {
         // Save the edit anyway, then show why the window couldn't be found.
         delete (patch as Partial<Wine> & { id?: string }).id;
@@ -64,7 +64,8 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
       if (est[k]) (patch as Record<string, unknown>)[k] = est[k];
     }
     if (est.grapes?.length) patch.grapes = est.grapes;
-    if (est.level) Object.assign(patch, { level: est.level, price_tier: est.price_tier ?? null, level_note: est.level_note ?? null });
+    if (est.level) Object.assign(patch, { level: est.level, level_note: est.level_note ?? null });
+    Object.assign(patch, pricePatch(wine, est));
     if (wine.vintage != null && wine.window_to == null && est.window_to == null) throw new Error("Claude couldn't find or estimate a window for this wine. You can set it with Edit.");
     if (wine.window_basis !== "manual" && est.window_to != null) {
       Object.assign(patch, { window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
@@ -102,7 +103,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
             )}
             {((SHOW_LEVELS && wine.level) || wine.price_tier) && (
               <p className="small"><LevelBadge wine={wine} />{" "}
-                <span className="muted">{[SHOW_LEVELS && wine.level ? LEVEL_INFO[wine.level].meaning : null, wine.price_tier ? `Usually ${PRICE_TIER_LABEL[wine.price_tier]}.` : null, SHOW_LEVELS ? wine.level_note : null].filter(Boolean).join(" ")}</span>
+                <span className="muted">{[SHOW_LEVELS && wine.level ? LEVEL_INFO[wine.level].meaning : null, wine.price_paid ? `You paid ₪${wine.price_paid}.` : wine.price_estimate_ils ? `About ₪${wine.price_estimate_ils} in Israel (${wine.price_basis === "israel" ? "Israeli shop price" : wine.price_basis === "import_estimate" ? "price abroad + 40% import estimate" : "estimate"}).` : wine.price_tier ? `Usually ${PRICE_TIER_LABEL[wine.price_tier]}.` : null, SHOW_LEVELS ? wine.level_note : null].filter(Boolean).join(" ")}</span>{wine.price_source && !wine.price_paid && <> <a href={wine.price_source} target="_blank" rel="noreferrer">Price source</a></>}
               </p>
             )}
             {wine.description && <p>{wine.description}</p>}

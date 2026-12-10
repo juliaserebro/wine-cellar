@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
-import { DEMO, deleteWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
+import { DEMO, deleteWine, priceWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
 import { SEED } from "./seed";
 import { Home } from "./Home";
 import { Cellar } from "./Cellar";
@@ -11,7 +11,7 @@ import { AddFlow } from "./AddFlow";
 import { LogView } from "./LogView";
 import { Detail } from "./Detail";
 import { DeleteContext } from "./swipe";
-import { wineTitle } from "./types";
+import { pricePatch, wineTitle } from "./types";
 
 type Tab = "home" | "cellar" | "add" | "pick" | "log";
 
@@ -76,6 +76,26 @@ export default function App() {
       .catch((e) => console.warn("rating failed", e));
   }, [wines, reload]);
 
+  // Bottles not yet priced for Israel (and with no price you typed): look up each one once, 3 at a time (~1 cent each).
+  const priced = useRef(false);
+  useEffect(() => {
+    if (DEMO || priced.current) return;
+    const todo = wines.filter((w) => !w.price_basis && !w.price_paid && (w.producer || w.wine_name));
+    if (!todo.length) return;
+    priced.current = true;
+    (async () => {
+      for (let i = 0; i < todo.length; i += 3) {
+        await Promise.all(todo.slice(i, i + 3).map(async (w) => {
+          try {
+            const { price } = await priceWine({ producer: w.producer, wine_name: w.wine_name, vintage: w.vintage, region: w.region, country: w.country });
+            await updateWine(w.id, pricePatch(w, price));
+          } catch (e) { console.warn("price lookup failed", e); }
+        }));
+      }
+      reload();
+    })();
+  }, [wines, reload]);
+
   if (!authReady) return null;
   if (!signedIn) return <Login />;
 
@@ -110,7 +130,8 @@ export default function App() {
           window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
           peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
           window_note: est.window_note ?? null, window_source: est.window_source ?? null,
-          ...(est.level && !w.level ? { level: est.level, price_tier: est.price_tier ?? null, level_note: est.level_note ?? null } : {}),
+          ...(est.level && !w.level ? { level: est.level, level_note: est.level_note ?? null } : {}),
+          ...pricePatch(w, est),
         });
       } catch (e) {
         setErr(`Couldn't find a drinking window for ${wineTitle(w)} (${errMsg(e)}). Open it and tap "Find drinking window".`);

@@ -23,6 +23,14 @@ export function tierFromPaid(shekels: number | null): number | null {
   const usd = shekels / SHEKELS_PER_DOLLAR;
   return usd < 15 ? 1 : usd <= 40 ? 2 : usd <= 100 ? 3 : 4;
 }
+/** Price fields from a lookup; your own Price paid always sets the $ badge. */
+export function pricePatch(w: Pick<Wine, "price_paid">, est: Partial<Wine>): Partial<Wine> {
+  if (est.price_basis == null && est.price_tier == null) return {};
+  return {
+    price_estimate_ils: est.price_estimate_ils ?? null, price_basis: est.price_basis ?? null, price_source: est.price_source ?? null,
+    price_tier: tierFromPaid(w.price_paid) ?? est.price_tier ?? null,
+  };
+}
 export const dollars = (t: number | null | undefined) => (t ? "$".repeat(t) : null);
 
 export type Status = "short_term" | "long_term" | "drunk" | "tasted";
@@ -49,6 +57,9 @@ export interface Wine {
   level: Level | null;
   price_tier: number | null;
   level_note: string | null;
+  price_estimate_ils: number | null;
+  price_basis: "israel" | "import_estimate" | "estimate" | null;
+  price_source: string | null;
   status: Status;
   photo_path: string | null;
   stock_photo_path: string | null;
@@ -85,6 +96,9 @@ export interface LabelResult {
   level?: Level | null;
   price_tier?: number | null;
   level_note?: string | null;
+  price_estimate_ils?: number | null;
+  price_basis?: Wine["price_basis"];
+  price_source?: string | null;
   position: string;
   box: { x: number; y: number; width: number; height: number } | null;
   missing: string[];
@@ -111,7 +125,7 @@ export function emptyWine(): NewWine {
   return {
     producer: null, wine_name: null, vintage: null, color: null, region: null, appellation: null,
     country: null, grapes: [], description: null, window_from: null, window_to: null, peak_from: null,
-    peak_to: null, window_basis: "estimate", window_note: null, window_source: null, level: null, price_tier: null, level_note: null, status: "short_term", photo_path: null, stock_photo_path: null,
+    peak_to: null, window_basis: "estimate", window_note: null, window_source: null, level: null, price_tier: null, level_note: null, price_estimate_ils: null, price_basis: null, price_source: null, status: "short_term", photo_path: null, stock_photo_path: null,
     added_date: new Date().toISOString().slice(0, 10), price_paid: null, where_bought: null, rating: null,
     note: null, consumed_date: null, consumed_where: null,
   };

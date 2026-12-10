@@ -163,7 +163,7 @@ const LEVEL_RULES = `Level = how the wine is regarded, judged from producer repu
 - "special": renowned producer, top appellation or cru, strong critic acclaim, or very rare; wine lovers will notice.
 - "collector": iconic or cult wines, top classified growths, prestige cuvées; the most sought-after names, built to age for decades.
 Each wine gets exactly one level. Being small, rare or unique always counts in a wine's favour, even if it is little known; an acclaimed small producer is "special" and its note mentions the small production.
-price_tier = what this bottle (this vintage, at its current age) typically sells for in US dollars: 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. Premium age-worthy wines gain value as they mature, so an older vintage of such a wine can sit one tier above its release price.
+price_tier = what this bottle (this vintage, at its current age) costs when bought in Israel, converted to US dollars (3.6 ILS per USD): 1 = under $15, 2 = $15-40, 3 = $40-100, 4 = over $100. Imported wines cost more in Israel than abroad. Premium age-worthy wines gain value as they mature, so an older vintage can sit one tier above its release price.
 level_note = one short sentence on why it has this level, from facts you are confident of (e.g. "Top Barolo cru from a benchmark producer."); null for "everyday".`;
 
 const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
@@ -179,6 +179,50 @@ Current year: ${YEAR}.`;
 
 const RATE_SYSTEM = `Rate each wine from the user's cellar from your own knowledge (no web search). Use the exact "id" given.
 ${LEVEL_RULES}`;
+
+const PRICE_SYSTEM = `You estimate what one bottle of a wine costs when bought in Israel, in Israeli shekels (ILS).
+Run ONE web search for this exact wine at Israeli wine shops (search in English and/or Hebrew, e.g. the producer and wine name plus "יין" or "מחיר"); you may read one page.
+- If an Israeli shop sells it (or the same wine in a nearby vintage), report that shelf price in ILS and the page URL.
+- Otherwise report a typical international shop price with its currency and URL, and say it is not sold in Israel.
+- If you find no price at all, give your best estimate and say so.
+Never invent prices or URLs. Be brief.`;
+
+const PRICE_STRUCTURE_SYSTEM = `Turn the price notes into a record.
+- price_basis = "israel" when the notes give an Israeli shop price; price_ils = that price, price_source = its URL.
+- price_basis = "import_estimate" when only an international price was found: convert it to ILS (1 USD = 3.6 ILS, 1 EUR = 3.9 ILS, 1 GBP = 4.6 ILS, 1 ZAR = 0.2 ILS) and add 40% for import costs and taxes; price_source = the international URL.
+- price_basis = "estimate" when no price was found; price_ils = your best estimate of the Israeli shelf price; price_source = null.
+price_ils is a whole number of shekels for one 750 ml bottle.`;
+
+const priceSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["price_ils", "price_basis", "price_source"],
+  properties: {
+    price_ils: int,
+    price_basis: { type: "string", enum: ["israel", "import_estimate", "estimate"] },
+    price_source: str,
+  },
+};
+
+/** $ tier from an Israeli shekel price (about 3.6 ILS per USD): under $15, $15-40, $40-100, over $100. */
+function tierFromIls(ils: number | null) {
+  if (ils == null || !(ils > 0)) return null;
+  const usd = ils / 3.6;
+  return usd < 15 ? 1 : usd <= 40 ? 2 : usd <= 100 ? 3 : 4;
+}
+
+/** What the bottle costs in Israel: a dedicated search (about 1 cent), then a small structuring call. */
+async function priceInIsrael(known: Wine) {
+  const intro = `Wine: ${JSON.stringify({ producer: known.producer, wine_name: known.wine_name, vintage: known.vintage, region: known.region, country: known.country })}`;
+  let notes = "";
+  try {
+    notes = await research([{ type: "text", text: intro }], PRICE_SYSTEM);
+  } catch (e) {
+    notes = `Search failed (${e instanceof Error ? e.message : e}). Estimate from your own knowledge.`;
+  }
+  const p = await askJSON(PRICE_STRUCTURE_SYSTEM, [{ type: "text", text: `${intro}\n\nNotes:\n${notes}` }], priceSchema, "low", RESEARCH_MODEL);
+  return { price_estimate_ils: p.price_ils ?? null, price_basis: p.price_basis, price_source: p.price_source ?? null, price_tier: tierFromIls(p.price_ils) };
+}
 
 const PICK_SYSTEM = `You pick wines from the user's own two fridges for an occasion.
 Pick up to 3 bottles, only from the list given, using their exact "id". For each, write one short line (max ~20 words) on why it fits.
@@ -213,14 +257,14 @@ async function askJSON(
 }
 
 /** Free-text research with web search + web fetch. Returns the notes as plain text. */
-async function research(content: Block[]): Promise<string> {
+async function research(content: Block[], system = RESEARCH_SYSTEM): Promise<string> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content }];
   let notes = "";
   for (let i = 0; i < 4; i++) {
     const response = await anthropic.beta.messages.create({
       model: RESEARCH_MODEL,
       max_tokens: 16000,
-      system: RESEARCH_SYSTEM,
+      system,
       output_config: { effort: "low" },
       tools: [
         // One search per bottle: each search costs about 1 cent, the biggest part of the bill.
@@ -245,7 +289,7 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
   // Free shortcut: you already have this exact wine and vintage, so reuse what was found then.
   if (sb && known.producer && known.wine_name && known.vintage != null) {
     const { data } = await sb.from("wines")
-      .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path, level, price_tier, level_note")
+      .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path, level, price_tier, level_note, price_estimate_ils, price_basis, price_source")
       .ilike("producer", String(known.producer)).ilike("wine_name", String(known.wine_name)).eq("vintage", known.vintage)
       .not("window_to", "is", null).limit(1);
     if (data?.length) return { ...data[0], vintage: known.vintage };
@@ -260,6 +304,7 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
     : [{ type: "text", text: intro }];
 
   let notes = "";
+  const pricePromise = priceInIsrael(known).catch((e) => { console.error("price failed", e); return null; });
   try {
     notes = await research(content);
   } catch (e) {
@@ -286,6 +331,8 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
   if (sb && userId) stock_photo_path = await saveBottlePhoto(details.product_pages ?? [], details, sb, userId);
   delete details.product_pages;
 
+  const price = await pricePromise;
+  if (price) Object.assign(details, price);
   return { ...details, vintage: known.vintage ?? null, stock_photo_path };
 }
 
@@ -429,6 +476,11 @@ Deno.serve(async (req) => {
         region: w.region ?? null, appellation: w.appellation ?? null, country: w.country ?? null,
       };
       return json({ wine: await lookUp(known, undefined, body.want_photo ? sb : undefined, userId) });
+    }
+
+    if (body.action === "price") {
+      const w = body.wine ?? {};
+      return json({ price: await priceInIsrael({ producer: w.producer ?? null, wine_name: w.wine_name ?? null, vintage: w.vintage ?? null, region: w.region ?? null, country: w.country ?? null }) });
     }
 
     if (body.action === "rate") {
