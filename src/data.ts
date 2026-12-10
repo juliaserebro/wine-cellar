@@ -111,6 +111,8 @@ async function ai<T>(body: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error("AI features turn on once Supabase is connected. This preview is demo mode.");
   const { data, error } = await supabase.functions.invoke("wine-ai", { body });
   if (error) {
+    const status = (error as { context?: Response }).context?.status;
+    if (status === 404) throw new Error("The AI helper isn't set up in Supabase yet (Edge Function \"wine-ai\" not found).");
     let msg = error.message;
     try {
       const ctx = (error as { context?: Response }).context;

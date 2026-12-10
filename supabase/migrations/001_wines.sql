@@ -53,6 +53,10 @@ create policy "own wines" on public.wines
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+-- Let the signed-in app reach the table (rows are still limited by the policy above).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.wines to authenticated;
+
 -- Private bucket for label photos. Files live under <user id>/<file name>.
 insert into storage.buckets (id, name, public)
 values ('labels', 'labels', false)

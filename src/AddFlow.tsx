@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { errMsg } from "./errors";
 import type { LabelResult, NewWine, Status } from "./types";
 import { emptyWine, wineTitle } from "./types";
 import { DEMO, estimateWine, insertWines, readLabels, uploadPhoto } from "./data";
@@ -41,7 +42,7 @@ export function AddFlow({ done }: { done: () => void }) {
       }
       setStep("confirm");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errMsg(e));
       setStep("start");
     }
   }
@@ -79,7 +80,7 @@ export function AddFlow({ done }: { done: () => void }) {
       await insertWines(ready);
       done();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errMsg(e));
       setStep("confirm");
     }
   }

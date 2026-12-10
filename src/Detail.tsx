@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errMsg } from "./errors";
 import type { NewWine, Wine } from "./types";
 import { COLOR_LABEL, STATUS_LABEL, wineTitle } from "./types";
 import { deleteWine, estimateWine, updateWine } from "./data";
@@ -19,7 +20,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setErr(null);
-    try { await fn(); changed(); close(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await fn(); changed(); close(); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
 
   const drink = () => run(() => updateWine(wine.id, {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
 import { DEMO, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
@@ -37,7 +38,7 @@ export default function App() {
   const signedIn = DEMO || !!session;
 
   const reload = useCallback(async () => {
-    try { setWines(await listWines()); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    try { setWines(await listWines()); setErr(null); } catch (e) { setErr(errMsg(e)); }
   }, []);
 
   useEffect(() => { if (signedIn) reload(); }, [signedIn, reload]);
@@ -90,7 +91,7 @@ function Login() {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true); setErr(null);
-          try { await signIn(email, password); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+          try { await signIn(email, password); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
         }}
       >
         <input type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />

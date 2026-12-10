@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errMsg } from "./errors";
 import type { Wine } from "./types";
 import { pickBottles } from "./data";
 import { WineRow } from "./ui";
@@ -27,7 +28,7 @@ export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
       const r = await pickBottles(o, bottles);
       setPicks(r.picks);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errMsg(e));
     } finally {
       setBusy(false);
     }
