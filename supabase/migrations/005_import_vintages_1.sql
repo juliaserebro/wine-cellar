@@ -11,6 +11,6 @@ update public.wines set vintage = 2021, window_from = 2025, window_to = 2036, pe
 update public.wines set vintage = 2024, window_from = 2025, window_to = 2027, peak_from = 2025, peak_to = 2026,
   window_note = 'Estimate by Claude: Provence rosé, best young.'
   where producer = 'Domaine Les Terres Promises' and wine_name = 'Apostrophe' and vintage is null;
-update public.wines set window_from = 2025, window_to = 2028, peak_from = 2025, peak_to = 2027,
-  window_note = 'Non-vintage: best within about 3 years of purchase (estimate).'
+update public.wines set vintage = 2022, window_from = 2024, window_to = 2028, peak_from = 2025, peak_to = 2027,
+  window_note = 'Estimate by Claude: Riesling Sekt, fresh and fruity.'
   where producer = 'Hauck' and wine_name = 'Riesling Brut' and vintage is null;
