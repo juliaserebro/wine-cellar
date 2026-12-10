@@ -14,7 +14,11 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
+// Model per job (chosen by Yuli, 2026-12-10): the top model reads labels and picks bottles;
+// cheaper models do the web research and the photo check, where most of the tokens go.
 const MODEL = "claude-opus-5-5";
+const RESEARCH_MODEL = "claude-sonnet-5-5";
+const PHOTO_MODEL = "claude-haiku-5-5";
 const YEAR = new Date().getFullYear();
 
 const cors = {
@@ -146,12 +150,15 @@ Current year: ${YEAR}.`;
 type Block = Anthropic.Beta.BetaContentBlockParam;
 
 /** Structured JSON answer (no tools). */
-async function askJSON(system: string, content: Block[], schema: Record<string, unknown>, effort: "low" | "medium" = "medium") {
+async function askJSON(
+  system: string, content: Block[], schema: Record<string, unknown>, effort: "low" | "medium" = "medium", model = MODEL,
+) {
+  // Haiku has no server-side fallback, so only the Opus/Sonnet calls ask for one.
+  const fallback = model === PHOTO_MODEL ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const response = await anthropic.beta.messages.create({
-    model: MODEL,
+    model,
     max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...fallback,
     system,
     output_config: { effort, format: { type: "json_schema", schema } },
     messages: [{ role: "user", content }],
@@ -169,7 +176,7 @@ async function research(content: Block[]): Promise<string> {
   let notes = "";
   for (let i = 0; i < 4; i++) {
     const response = await anthropic.beta.messages.create({
-      model: MODEL,
+      model: RESEARCH_MODEL,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -215,6 +222,7 @@ async function lookUp(known: Wine, image?: { data: string; media_type: string },
     [{ type: "text", text: `${intro}\n\nResearch notes:\n${notes}` }],
     detailsSchema,
     "low",
+    RESEARCH_MODEL,
   );
 
   if (known.vintage == null) {
@@ -302,7 +310,7 @@ Which image is a clear product photo of a bottle of THIS wine (same producer and
   });
   let best: number | null = null;
   try {
-    const r = await askJSON("You check product photos for a wine cellar app. Be strict.", content, pickPhotoSchema, "low");
+    const r = await askJSON("You check product photos for a wine cellar app. Be strict.", content, pickPhotoSchema, "low", PHOTO_MODEL);
     best = typeof r.best === "number" && r.best >= 0 && r.best < images.length ? r.best : null;
     console.log("photo pick", r);
   } catch (e) {
