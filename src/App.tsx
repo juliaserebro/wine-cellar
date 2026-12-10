@@ -37,6 +37,7 @@ export default function App() {
   const [err, setErr] = useState<string | null>(null);
   const [addKey, setAddKey] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<Wine | null>(null);
+  const [finding, setFinding] = useState(0);
   const deleteTimer = useRef<number | null>(null);
   const [addState, setAddState] = useState<"idle" | "working" | "ready">("idle");
 
@@ -75,7 +76,6 @@ export default function App() {
     setPendingDelete(null);
   };
   // Bottles whose vintage you typed in: look up their drinking window in the background.
-  const [finding, setFinding] = useState(0);
   const fillWindows = async (saved: Wine[]) => {
     if (DEMO) return;
     const todo = saved.filter((w) => w.vintage != null && w.window_to == null && w.window_basis !== "manual");
@@ -160,7 +160,6 @@ function Login() {
     <div className="login">
       <img src="./icon-192.png" alt="" width={72} height={72} />
       <h1>Cellar</h1>
-      <p className="subtitle">Your wine, in two fridges.</p>
       <form
         className="form"
         onSubmit={async (e) => {

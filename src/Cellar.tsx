@@ -24,6 +24,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   return (
     <section>
       <h1>Cellar</h1>
+      <p className="subtitle">Your wine, in two fridges.</p>
       <div className="segmented">
         {(["all", "short_term", "long_term"] as const).map((f) => (
           <button key={f} className={fridge === f ? "on" : ""} onClick={() => setFridge(f)}>
