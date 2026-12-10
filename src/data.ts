@@ -132,8 +132,8 @@ export function readLabels(imageBase64: string, width: number, height: number) {
 }
 
 /** Web lookup for one wine. With wantPhoto, also finds and stores a clean bottle photo. */
-export function researchWine(wine: Partial<Wine>, wantPhoto = false) {
-  return ai<{ wine: Partial<Wine> }>({ action: "research", wine, want_photo: wantPhoto });
+export function researchWine(wine: Partial<Wine>, wantPhoto = false, fresh = false) {
+  return ai<{ wine: Partial<Wine> }>({ action: "research", wine, want_photo: wantPhoto, fresh });
 }
 
 export function priceWine(wine: Partial<Wine>) {

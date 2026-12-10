@@ -30,49 +30,62 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
 
   const move = () => run(() => updateWine(wine.id, { status: wine.status === "short_term" ? "long_term" : "short_term" }));
 
-  const save = () => run(async () => {
-    let patch: Partial<Wine> = { ...draft };
-    // Vintage added or changed and the window isn't your own: look it up for the new vintage.
-    // Also when the vintage is there but the window is still missing (e.g. you re-typed the same year).
-    const needsWindow = draft.vintage != null && draft.window_to == null;
-    if ((draft.vintage !== wine.vintage || needsWindow) && draft.window_basis !== "manual" && !DEMO) {
-      try {
-        const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null });
-        patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
-              peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
-              window_note: est.window_note ?? null, window_source: est.window_source ?? null,
-              ...(est.level ? { level: est.level, level_note: est.level_note ?? null } : {}), ...pricePatch(draft, est) };
-      } catch (e) {
-        // Save the edit anyway, then show why the window couldn't be found.
-        delete (patch as Partial<Wine> & { id?: string }).id;
-        delete patch.created_at;
-        await updateWine(wine.id, patch);
-        throw new Error(`Saved, but couldn't find a drinking window: ${e instanceof Error ? e.message : String(e)}`);
-      }
-    }
-    delete (patch as Partial<Wine> & { id?: string }).id;
-    delete patch.created_at;
-    await updateWine(wine.id, patch);
-  });
-
-  // Re-run the web lookup: fills every field except vintage, fridge and your notes,
-  // and looks for a verified bottle photo.
-  const lookUpAgain = () => run(async () => {
-    const { wine: est } = await researchWine(wine, true);
+  // Fields from a fresh web lookup. Your own choices win: vintage, fridge, notes, a window you set,
+  // a price you typed, and (when `keep` is given) the fields you just edited.
+  function fromLookup(base: Partial<Wine>, est: Partial<Wine>, keep: (keyof Wine)[] = []): Partial<Wine> {
     const patch: Partial<Wine> = {};
     for (const k of ["producer", "wine_name", "color", "region", "appellation", "country", "description"] as const) {
-      if (est[k]) (patch as Record<string, unknown>)[k] = est[k];
+      if (est[k] && !keep.includes(k)) (patch as Record<string, unknown>)[k] = est[k];
     }
     if (est.grapes?.length) patch.grapes = est.grapes;
     if (est.level) Object.assign(patch, { level: est.level, level_note: est.level_note ?? null });
-    Object.assign(patch, pricePatch(wine, est));
-    if (wine.vintage != null && wine.window_to == null && est.window_to == null) throw new Error("Claude couldn't find or estimate a window for this wine. You can set it with Edit.");
-    if (wine.window_basis !== "manual" && est.window_to != null) {
-      Object.assign(patch, { window_from: est.window_from ?? null, window_to: est.window_to, peak_from: est.peak_from ?? null,
+    Object.assign(patch, pricePatch(base as Wine, est));
+    if (base.window_basis !== "manual") {
+      Object.assign(patch, { window_from: est.window_from ?? null, window_to: est.window_to ?? null, peak_from: est.peak_from ?? null,
         peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate", window_note: est.window_note ?? null,
         window_source: est.window_source ?? null });
     }
-    patch.stock_photo_path = est.stock_photo_path ?? null; // drops an old wrong photo if no verified one is found
+    if (est.stock_photo_path !== undefined) patch.stock_photo_path = est.stock_photo_path ?? null;
+    return patch;
+  }
+
+  const save = () => run(async () => {
+    let patch: Partial<Wine> = { ...draft };
+    delete (patch as Partial<Wine> & { id?: string }).id;
+    delete patch.created_at;
+    // Which wine it is changed (e.g. the white, not the red): look it up again from scratch.
+    const identity = (["producer", "wine_name", "color"] as const).filter((k) => draft[k] !== wine[k]);
+    // Vintage added or changed, or the window is still missing: find the window for this vintage.
+    const needsWindow = draft.vintage != null && draft.window_to == null && draft.window_basis !== "manual";
+    if (!DEMO && (identity.length || draft.vintage !== wine.vintage || needsWindow)) {
+      try {
+        const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null }, identity.length > 0, true);
+        if (identity.length) {
+          patch = { ...patch, ...fromLookup(draft, est, identity) };
+        } else if (draft.window_basis !== "manual") {
+          patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
+            peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
+            window_note: est.window_note ?? null, window_source: est.window_source ?? null };
+        }
+      } catch (e) {
+        // Save the edit anyway, then show why the lookup failed.
+        await updateWine(wine.id, patch);
+        throw new Error(`Saved, but the lookup failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    await updateWine(wine.id, patch);
+  });
+
+  // Re-run the web lookup from scratch (no reuse of earlier results), keeping the color you chose,
+  // and look for a verified bottle photo.
+  const lookUpAgain = () => run(async () => {
+    const { wine: est } = await researchWine(wine, true, true);
+    if (wine.vintage != null && wine.window_to == null && est.window_to == null) throw new Error("Claude couldn't find or estimate a window for this wine. You can set it with Edit.");
+    const patch = fromLookup(wine, est, wine.color ? ["color"] : []);
+    if (patch.window_to == null && wine.window_to != null) {
+      // Keep the old window rather than wiping it.
+      for (const k of ["window_from", "window_to", "peak_from", "peak_to", "window_basis", "window_note", "window_source"] as const) delete patch[k];
+    }
     await updateWine(wine.id, patch);
   });
 

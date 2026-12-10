@@ -154,6 +154,7 @@ Find and report:
 - drinking window for this vintage: look for the producer's, an importer's, a retailer's or a critic's drinking recommendation. If you find one, quote the years and give the exact URL. If you find none, give your own estimate from producer, appellation, vintage and style, and say clearly it is an estimate.
 - how the wine is regarded: the producer's standing, the appellation or classification (e.g. Grand Cru, DOCG, Gran Reserva), critic recognition, rarity (small production, single vineyard), and its typical retail price in US dollars.
 - product pages: 3-5 URLs of pages about this exact cuvée that show a bottle photo: online wine shops and the producer's page for this specific wine (not the producer's home page).
+If a color is given, research the wine of that color (a producer may use the same name for a red and a white).
 Rules: never invent sources, URLs, scores or quotes; only give URLs that appeared in your search results. Do not change the vintage you are given; if it is unknown, research the wine in general and give no window.
 Current year: ${YEAR}. Be concise.`;
 
@@ -172,7 +173,7 @@ const STRUCTURE_SYSTEM = `Turn the research notes into the cellar record.
 - window_from = first year it is pleasant to drink; window_to = drink-by year (after this it starts to fade).
 - peak_from/peak_to = its BEST years: always give them, and keep them short, 2 to 4 years (a wine changes a lot over a decade). For wines made to drink young, the peak starts at window_from. For age-worthy wines, the peak usually starts a good way into the window.
 - window_note: one short sentence on where the window comes from (e.g. "Producer recommends drinking 2024-2030." or "Estimate for young Loire Chenin.").
-- color: use "rose" for rosé; "sweet" only for dessert wines.
+- color: use "rose" for rosé; "sweet" only for dessert wines. If the known details give a color, keep it: the producer may make a red and a white with the same name, so describe the wine of that color (its grapes, style and window).
 - product_pages: only URLs that appear in the notes.
 ${LEVEL_RULES}
 Current year: ${YEAR}.`;
@@ -285,14 +286,16 @@ async function research(content: Block[], system = RESEARCH_SYSTEM): Promise<str
 type Wine = Record<string, unknown> & { vintage?: number | null };
 
 /** Research one wine on the web and return full details (vintage is never changed). */
-async function lookUp(known: Wine, image?: { data: string; media_type: string }, sb?: SupabaseClient, userId?: string) {
-  // Free shortcut: you already have this exact wine and vintage, so reuse what was found then.
-  if (sb && known.producer && known.wine_name && known.vintage != null) {
+async function lookUp(known: Wine, image?: { data: string; media_type: string }, sb?: SupabaseClient, userId?: string, fresh = false) {
+  // Free shortcut: you already have this exact wine, color and vintage, so reuse what was found then.
+  // Skipped when you ask to look a wine up again.
+  if (!fresh && sb && known.producer && known.wine_name && known.vintage != null) {
     const { data } = await sb.from("wines")
       .select("producer, wine_name, color, region, appellation, country, grapes, description, window_from, window_to, peak_from, peak_to, window_basis, window_note, window_source, stock_photo_path, level, price_tier, level_note, price_estimate_ils, price_basis, price_source")
       .ilike("producer", String(known.producer)).ilike("wine_name", String(known.wine_name)).eq("vintage", known.vintage)
-      .not("window_to", "is", null).limit(1);
-    if (data?.length) return { ...data[0], vintage: known.vintage };
+      .not("window_to", "is", null).limit(5);
+    const same = (data ?? []).find((d) => !known.color || d.color === known.color);
+    if (same) return { ...same, vintage: known.vintage };
   }
 
   const intro = `Known from the label:\n${JSON.stringify(known, null, 2)}\nVintage: ${known.vintage ?? "unknown (do not guess)"}`;
@@ -474,8 +477,9 @@ Deno.serve(async (req) => {
       const known: Wine = {
         producer: w.producer ?? null, wine_name: w.wine_name ?? null, vintage: w.vintage ?? null,
         region: w.region ?? null, appellation: w.appellation ?? null, country: w.country ?? null,
+        color: w.color ?? null,
       };
-      return json({ wine: await lookUp(known, undefined, body.want_photo ? sb : undefined, userId) });
+      return json({ wine: await lookUp(known, undefined, body.want_photo ? sb : undefined, userId, !!body.fresh) });
     }
 
     if (body.action === "price") {
