@@ -17,21 +17,28 @@ export function Photo({ path, className }: { path: string | null; className?: st
     else setSrc(null);
     return () => { live = false; };
   }, [path]);
-  if (!src) return <div className={`photo placeholder ${className ?? ""}`}>🍷</div>;
+  if (!src)
+    return (
+      <div className={`photo placeholder ${className ?? ""}`}>
+        <svg viewBox="0 0 24 48" width="40%" height="60%" fill="currentColor" aria-hidden>
+          <path d="M9 1h6v11c0 2 4 4 4 9v24a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V21c0-5 4-7 4-9z" />
+        </svg>
+      </div>
+    );
   return <img className={`photo ${className ?? ""}`} src={src} alt="" loading="lazy" />;
 }
 
 export function WineRow({ wine, onOpen, extra }: { wine: Wine; onOpen: () => void; extra?: React.ReactNode }) {
   const s = STAGE_INFO[stageOf(wine)];
   return (
-    <button className="wine-row" onClick={onOpen} style={{ borderLeftColor: s.color }}>
+    <button className="wine-row" onClick={onOpen} style={{ ["--stage" as string]: s.color }}>
       <Photo path={wine.photo_path} className="thumb" />
       <div className="wine-row-text">
         <div className="wine-title">{wineTitle(wine)}</div>
-        <div className="muted">
-          {[wine.vintage ?? "NV?", wine.color ? COLOR_LABEL[wine.color] : null, wine.region || wine.country].filter(Boolean).join(" · ")}
+        <div className="meta">
+          {[wine.vintage ?? "Vintage?", wine.color ? COLOR_LABEL[wine.color] : null, wine.region || wine.country].filter(Boolean).join(" · ")}
         </div>
-        <div className="muted small">{windowText(wine)}</div>
+        <div className="window">{windowText(wine)}</div>
         {extra}
       </div>
       {wine.status === "short_term" || wine.status === "long_term" ? <StageBadge wine={wine} /> : null}

@@ -103,7 +103,7 @@ export function AddFlow({ done }: { done: () => void }) {
               : "Photograph the label of a wine you had at a restaurant, winery or a friend's. It goes in your log, not a fridge."}
           </p>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          <button className="big" onClick={() => fileRef.current?.click()}>📷 Take or choose a photo</button>
+          <button className="big" onClick={() => fileRef.current?.click()}>Take or choose a photo</button>
           <button className="link" onClick={manual}>Add without a photo</button>
         </>
       )}

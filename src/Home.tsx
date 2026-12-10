@@ -22,6 +22,7 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
   return (
     <section>
       <h1>Drink soon</h1>
+      <p className="subtitle">Bottles to open before they fade, most urgent first.</p>
       {urgent.length === 0 ? (
         <p className="calm">Nothing urgent. All {inFridge.length} bottles have time left.</p>
       ) : (
@@ -30,7 +31,8 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
           if (!list.length) return null;
           return (
             <div key={stage} className="group">
-              <h2 style={{ color: STAGE_INFO[stage].color }}>
+              <h2>
+                <span className="dot" style={{ background: STAGE_INFO[stage].color }} />
                 {STAGE_INFO[stage].label} <span className="count">{list.length}</span>
               </h2>
               {list.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
@@ -40,7 +42,7 @@ export function Home({ wines, open, onLoadSamples }: { wines: Wine[]; open: (w: 
       )}
       {needsInfo.length > 0 && (
         <div className="group">
-          <h2 style={{ color: STAGE_INFO.unknown.color }}>Needs info <span className="count">{needsInfo.length}</span></h2>
+          <h2><span className="dot" style={{ background: STAGE_INFO.unknown.color }} />Needs info <span className="count">{needsInfo.length}</span></h2>
           <p className="muted small">No drinking window yet, usually because the vintage is missing. Tap to fill it in.</p>
           {needsInfo.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
         </div>
