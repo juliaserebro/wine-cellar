@@ -10,6 +10,7 @@ const newestFirst = (a: Wine, b: Wine) => (b.consumed_date ?? "").localeCompare(
 
 /** Your own corner: how your ratings add up so far. The full taste profile comes later. */
 export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (w: Wine) => void; footer?: React.ReactNode; canShare?: boolean }) {
+  const [showAll, setShowAll] = useState(false);
   const rated = wines.filter((w) => (w.status === "drunk" || w.status === "tasted") && w.verdict).sort(newestFirst);
   const loved = rated.filter((w) => w.verdict === "wow" || w.verdict === "loved");
   const counts = Object.fromEntries(VERDICT_ORDER.map((v) => [v, rated.filter((w) => w.verdict === v).length]));
@@ -44,7 +45,8 @@ export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (
           {loved.length > 0 && (
             <>
               <h2 className="group-head">Wow and Loved <span className="count">{loved.length}</span></h2>
-              {loved.slice(0, 20).map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+              {(showAll ? loved : loved.slice(0, 20)).map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+              {!showAll && loved.length > 20 && <button className="link" onClick={() => setShowAll(true)}>Show all {loved.length}</button>}
             </>
           )}
           {rated.length < 10 && <p className="muted small footnote">After about 10 rated wines, WINOW can start spotting patterns in your taste.</p>}
