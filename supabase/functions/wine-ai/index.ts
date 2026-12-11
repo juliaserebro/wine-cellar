@@ -10,6 +10,7 @@
 //       Only the vintage is ever left for you to fill in.
 //   { action: "research", wine: {...}, want_photo } -> { wine: {...} }   (same lookup for one saved wine)
 //   { action: "pick", occasion, bottles: [...], taste } -> { picks: [{ id, reason }] }
+//   { action: "taste", taste: [...] } -> { portrait, keeps_loving, lately, change, try_next }
 //   { action: "wine_list", images: [base64...], text, occasion, taste } -> { choice, picks: [{ wine, price, kind, why, price_note }] }
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
@@ -271,6 +272,40 @@ Choose 3 or 4 wines that are ON THIS LIST, written as on the list (producer, win
 Order the picks best first. "choice": one decisive sentence naming the single wine you would order and why, e.g. "Order the Mosse: closest to what you love, and fairly priced." Always commit to one.
 If only a few wines are given (for example 2-4 typed names), compare all of them and still name one.
 The user lives in Israel and pays in shekels at home; follow the currency on the list. If there is food or an occasion, respect it. Never pick something not on the list.`;
+
+const tasteSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["portrait", "keeps_loving", "lately", "change", "try_next"],
+  properties: {
+    portrait: { type: "string" },
+    keeps_loving: { type: "array", items: { type: "string" } },
+    lately: str,
+    change: str,
+    try_next: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["wine", "why"],
+        properties: { wine: { type: "string" }, why: { type: "string" } },
+      },
+    },
+  },
+};
+
+const TASTE_SYSTEM = `You are an experienced sommelier describing one person's wine taste from the wines they rated (Wow and Loved = loves, Okay = fine, Not me = dislike). Each wine has the year they had it. Write warmly and plainly, no jargon without a word of explanation, and be brief.
+How to read the data, like a good sommelier:
+- Look at style, not just labels: acidity (crisp/fresh vs soft), body (light vs full), oak (none, some, a lot), aromatic vs neutral, fruit vs earth/mineral, tannin for reds, bubbles. Infer these from grape, region and producer.
+- What someone drinks follows where they travelled and what was on offer. A year full of South African wines can mean a trip, not a new love. Say so when it looks like that.
+- Many ratings are imported and almost all are positive, so dislikes are thin. Don't invent dislikes; mention one only if the Okay/Not me wines share a clear trait.
+- Time: compare the last ~2 years with earlier years.
+  - "keeps_loving": 2-4 short lines on styles they love in BOTH periods (their core).
+  - "lately": one or two sentences on what they've been trying more of recently. Default to "exploring" or "trying more": trying new things doesn't mean they love the old things less.
+  - "change": only when the evidence is real (older favourite styles now rated lower or clearly dropped AND new styles rated higher, across several wines). Otherwise null. Never conclude that taste developed from volume alone.
+- "portrait": 2-3 sentences, the person's taste in a nutshell.
+- "try_next": 3 specific suggestions (a style, grape+region, or a producer's wine), each with a one-line why linked to wines they loved. Mix one safe bet and at least one discovery.
+Use the wine names they rated when it helps ("like the Mosse La Joute").`;
 
 // ---------- Claude calls ----------
 
@@ -551,6 +586,13 @@ Deno.serve(async (req) => {
       );
       const ids = new Set(bottles.map((b: { id: string }) => b.id));
       return json({ picks: (result.picks ?? []).filter((p: { id: string }) => ids.has(p.id)).slice(0, 3) });
+    }
+
+    if (body.action === "taste") {
+      const taste = (body.taste ?? []).slice(0, 250);
+      if (taste.length < 5) return json({ error: "Rate a few more wines first." }, 400);
+      const result = await askJSON(TASTE_SYSTEM, [{ type: "text", text: `Current year: ${YEAR}.\nMy rated wines, newest first:\n${JSON.stringify(taste).slice(0, 30000)}` }], tasteSchema, "low");
+      return json(result);
     }
 
     if (body.action === "wine_list") {

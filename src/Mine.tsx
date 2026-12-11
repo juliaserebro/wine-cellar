@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Wine } from "./types";
-import { publishShareCopy } from "./data";
+import { describeTaste, publishShareCopy, type TastePortrait } from "./data";
+import { tasteProfile, tasteStats } from "./taste";
 import { errMsg } from "./errors";
 import { VERDICT_INFO, VERDICT_ORDER } from "./types";
 import { WineRow } from "./ui";
@@ -36,6 +37,7 @@ export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (
               </div>
             ))}
           </div>
+          {rated.length >= 10 && <TasteSection wines={wines} rated={rated.length} />}
           {topWords.length > 0 && (
             <>
               <h2 className="group-head">What you love in a wine</h2>
@@ -55,6 +57,62 @@ export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (
       {canShare && <ShareCopy wines={wines} />}
       {footer}
     </section>
+  );
+}
+
+const COLOR_TINT: Record<string, string> = { white: "#e8d9a8", red: "#7b1e34", rose: "#e6a3ad", sparkling: "#cfc6a0", orange: "#d9893d", sweet: "#c79a3a" };
+const PORTRAIT_KEY = "winow-taste-portrait";
+
+/** Your taste: colours, grapes and places you love, plus Claude's short portrait over the years. */
+function TasteSection({ wines, rated }: { wines: Wine[]; rated: number }) {
+  const stats = tasteStats(wines);
+  const [saved, setSaved] = useState<{ n: number; data: TastePortrait } | null>(() => {
+    try { return JSON.parse(localStorage.getItem(PORTRAIT_KEY) ?? "null"); } catch { return null; }
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function describe() {
+    setBusy(true); setErr(null);
+    try {
+      const data = await describeTaste(tasteProfile(wines, 250));
+      const next = { n: rated, data };
+      localStorage.setItem(PORTRAIT_KEY, JSON.stringify(next));
+      setSaved(next);
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const p = saved?.data;
+  return (
+    <>
+      <h2 className="group-head">Your taste</h2>
+      {stats.colors.length > 0 && (
+        <div className="color-bar" aria-label={stats.colors.map((c) => `${c.label} ${c.pct}%`).join(", ")}>
+          {stats.colors.map((c) => <span key={c.key} style={{ flex: c.n, background: COLOR_TINT[c.key] ?? "#999" }} />)}
+        </div>
+      )}
+      {stats.colors.length > 0 && <p className="small muted color-legend">{stats.colors.map((c) => `${c.label} ${c.pct}%`).join(" · ")}</p>}
+      {stats.grapes.length > 0 && <div className="word-list">{stats.grapes.map(([g, n]) => <span key={g} className="word">{g} ×{n}</span>)}</div>}
+      {stats.places.length > 0 && <div className="word-list">{stats.places.map(([c, n]) => <span key={c} className="word">{c} ×{n}</span>)}</div>}
+
+      {p ? (
+        <div className="portrait">
+          <p className="portrait-text">{p.portrait}</p>
+          {p.keeps_loving.length > 0 && (<><div className="word-title">Always</div><ul>{p.keeps_loving.map((l) => <li key={l}>{l}</li>)}</ul></>)}
+          {p.lately && (<><div className="word-title">Lately</div><p>{p.lately}</p></>)}
+          {p.change && (<><div className="word-title">How it changed</div><p>{p.change}</p></>)}
+          {p.try_next.length > 0 && (<><div className="word-title">Try next</div><ul>{p.try_next.map((t) => <li key={t.wine}><strong>{t.wine}.</strong> {t.why}</li>)}</ul></>)}
+          {saved && saved.n !== rated && <button className="link" onClick={describe} disabled={busy}>{busy ? "Updating…" : "Update"}</button>}
+        </div>
+      ) : (
+        <button className="secondary portrait-btn" onClick={describe} disabled={busy}>{busy ? "Reading your wines…" : "Describe my taste"}</button>
+      )}
+      {err && <p className="error">{err}</p>}
+    </>
   );
 }
 
