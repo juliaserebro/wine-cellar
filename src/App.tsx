@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errMsg } from "./errors";
 import type { Session } from "@supabase/supabase-js";
 import type { Wine } from "./types";
-import { DEMO, TOUR, deleteWine, priceWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
+import { DEMO, TOUR, deleteWine, publishShareCopy, priceWine, rateWines, researchWine, updateWine, getSession, insertWines, listWines, onAuthChange, signIn, signOut } from "./data";
 import { SEED } from "./seed";
 import { Home } from "./Home";
 import { Cellar } from "./Cellar";
@@ -82,7 +82,8 @@ export default function App() {
   const priced = useRef(false);
   useEffect(() => {
     if (DEMO || priced.current) return;
-    const todo = wines.filter((w) => !w.price_basis && !w.price_paid && (w.producer || w.wine_name));
+    // Only bottles in the fridges: archived wines don't need a shop price, and each lookup costs about a cent.
+    const todo = wines.filter((w) => (w.status === "short_term" || w.status === "long_term") && !w.price_basis && !w.price_paid && (w.producer || w.wine_name));
     if (!todo.length) return;
     priced.current = true;
     (async () => {
@@ -97,6 +98,20 @@ export default function App() {
       reload();
     })();
   }, [wines, reload]);
+
+  // Keep the show-around copy current by itself: republish quietly a few seconds after the wines change.
+  useEffect(() => {
+    if (DEMO || !signedIn || !wines.length) return;
+    const sig = wines.map((w) => [w.id, w.status, w.verdict, w.vintage, w.producer, w.wine_name, w.window_to, w.level, w.consumed_where, w.consumed_date, w.photo_path?.length ?? 0, w.stock_photo_path ?? ""].join("|")).join(";");
+    let hash = 0;
+    for (let i = 0; i < sig.length; i++) hash = (hash * 31 + sig.charCodeAt(i)) | 0;
+    const key = String(hash);
+    if (localStorage.getItem("winow-share-sig") === key) return;
+    const t = setTimeout(() => {
+      publishShareCopy(wines).then(() => localStorage.setItem("winow-share-sig", key)).catch((e) => console.warn("share copy failed", e));
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [wines, signedIn]);
 
   if (!authReady) return null;
   if (!signedIn) return <Login />;
