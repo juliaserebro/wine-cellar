@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Color, Level, Status, Verdict, Wine } from "./types";
 import { COLOR_LABEL, LEVEL_INFO, LEVEL_ORDER, PRICE_TIER_LABEL, SHOW_LEVELS, VERDICT_INFO, VERDICT_ORDER } from "./types";
-import { regionLabel } from "./flags";
+import { flag } from "./flags";
 import { StageLegend, WineRow } from "./ui";
 import { byUrgency, STAGE_INFO, stageOf, type Stage } from "./windows";
 
@@ -9,6 +9,7 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   const [fridge, setFridge] = useState<"all" | "archive" | Status>("all");
   const [verdict, setVerdict] = useState<"all" | Verdict>("all");
   const [color, setColor] = useState<"all" | Color>("all");
+  const [country, setCountry] = useState("all");
   const [region, setRegion] = useState("all");
   const [stage, setStage] = useState<"all" | Stage>("all");
   const [level, setLevel] = useState<"all" | Level>("all");
@@ -18,7 +19,9 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   const archived = wines.filter((w) => w.status === "drunk" || w.status === "tasted");
   const archive = fridge === "archive";
   const inFridge = archive ? archived : wines.filter((w) => w.status === "short_term" || w.status === "long_term");
-  const regions = [...new Set(inFridge.map(regionLabel).filter(Boolean))].sort();
+  const countries = [...new Set(inFridge.map((w) => w.country).filter((c): c is string => !!c))].sort();
+  // Regions only appear once a country is picked, so you never need to know which region a wine is from.
+  const regions = country === "all" ? [] : [...new Set(inFridge.filter((w) => w.country === country).map((w) => w.region).filter((r): r is string => !!r))].sort();
   // Each filter as a test, so a dropdown can count its options while the other filters stay applied.
   const q = query.trim().toLowerCase();
   const tests = {
@@ -27,7 +30,8 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
     search: (w: Wine) => !q || [w.producer, w.wine_name, w.vintage, w.region, w.appellation, w.country, ...w.grapes, w.consumed_where, w.note, ...(w.words ?? [])]
       .filter(Boolean).join(" ").toLowerCase().includes(q),
     color: (w: Wine) => color === "all" || w.color === color,
-    region: (w: Wine) => region === "all" || regionLabel(w) === region,
+    country: (w: Wine) => country === "all" || w.country === country,
+    region: (w: Wine) => country === "all" || region === "all" || w.region === region,
     stage: (w: Wine) => archive || stage === "all" || stageOf(w) === stage,
     level: (w: Wine) => level === "all" || w.level === level,
     price: (w: Wine) => price === "all" || w.price_tier === price,
@@ -64,10 +68,14 @@ export function Cellar({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
           <option value="all">Any color</option>
           {Object.entries(COLOR_LABEL).map(([v, l]) => <option key={v} value={v}>{l} ({count("color", (w) => w.color === v)})</option>)}
         </select>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}>
-          <option value="all">Any region</option>
-          {regions.map((r) => <option key={r} value={r}>{r} ({count("region", (w) => regionLabel(w) === r)})</option>)}
+        <select value={country} onChange={(e) => { setCountry(e.target.value); setRegion("all"); }}>
+          <option value="all">Any country</option>
+          {countries.map((c) => <option key={c} value={c}>{flag(c)} {c} ({count("country", (w) => w.country === c)})</option>)}
         </select>
+        {regions.length > 1 && <select value={region} onChange={(e) => setRegion(e.target.value)}>
+          <option value="all">Any region</option>
+          {regions.map((r) => <option key={r} value={r}>{r} ({count("region", (w) => w.region === r)})</option>)}
+        </select>}
         {!archive && <select value={stage} onChange={(e) => setStage(e.target.value as "all" | Stage)}>
           <option value="all">Any stage</option>
           {(Object.keys(STAGE_INFO) as Stage[]).map((s) => <option key={s} value={s}>{STAGE_INFO[s].label} ({count("stage", (w) => stageOf(w) === s)})</option>)}
