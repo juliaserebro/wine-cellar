@@ -194,3 +194,4 @@ section > textarea, section > input { margin-bottom: 8px; }
 .list-pick.good_value .list-kind { color: #2f6b3a; }
 .list-wine { font-family: var(--serif); font-size: 19px; margin-top: 4px; }
 .list-price { font-weight: 600; margin-top: 2px; }
+.list-choice { font-family: var(--serif); font-size: 20px; color: var(--wine); margin: 16px 0 4px; }

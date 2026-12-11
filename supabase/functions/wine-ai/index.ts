@@ -10,7 +10,7 @@
 //       Only the vintage is ever left for you to fill in.
 //   { action: "research", wine: {...}, want_photo } -> { wine: {...} }   (same lookup for one saved wine)
 //   { action: "pick", occasion, bottles: [...], taste } -> { picks: [{ id, reason }] }
-//   { action: "wine_list", images: [base64...], text, occasion, taste } -> { currency, picks: [{ wine, price, kind, why, price_note }] }
+//   { action: "wine_list", images: [base64...], text, occasion, taste } -> { choice, picks: [{ wine, price, kind, why, price_note }] }
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -238,8 +238,9 @@ const KINDS = ["for_you", "rare_chance", "good_value", "worth_the_splurge"];
 const wineListSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["picks"],
+  required: ["choice", "picks"],
   properties: {
+    choice: { type: "string" },
     picks: {
       type: "array",
       items: {
@@ -267,6 +268,8 @@ Choose 3 or 4 wines that are ON THIS LIST, written as on the list (producer, win
 "why": 1-2 short sentences in plain words, linked to wines they loved when you can ("like the Mosse Chenin you loved"). If something rare is on the list, say what makes it rare.
 "price": the price as printed (with currency, bottle or glass). null if not shown.
 "price_note": compare with the typical shop price as an estimate, e.g. "About 3x its shop price (~₪90), a usual markup" or "Only ~2x shop price, a fair deal". Restaurants usually charge 2.5-3.5x. Say "about"; never invent exact figures. null if you cannot judge.
+Order the picks best first. "choice": one decisive sentence naming the single wine you would order and why, e.g. "Order the Mosse: closest to what you love, and fairly priced." Always commit to one.
+If only a few wines are given (for example 2-4 typed names), compare all of them and still name one.
 The user lives in Israel and pays in shekels at home; follow the currency on the list. If there is food or an occasion, respect it. Never pick something not on the list.`;
 
 // ---------- Claude calls ----------
@@ -564,7 +567,7 @@ Deno.serve(async (req) => {
         text: `${text.trim() ? `Wines on the list (typed):\n${text}\n\n` : ""}${body.occasion ? `Food or occasion: ${String(body.occasion).slice(0, 300)}\n\n` : ""}My taste (rated wines, newest first):\n${JSON.stringify(body.taste ?? []).slice(0, 12000)}\n\nCurrent year: ${YEAR}.`,
       });
       const result = await askJSON(WINE_LIST_SYSTEM, content, wineListSchema, "low");
-      return json({ picks: (result.picks ?? []).slice(0, 4) });
+      return json({ choice: result.choice ?? null, picks: (result.picks ?? []).slice(0, 4) });
     }
 
     return json({ error: "Unknown action" }, 400);

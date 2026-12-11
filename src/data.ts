@@ -212,5 +212,5 @@ export type ListPick = { wine: string; price: string | null; kind: "for_you" | "
 
 /** Sommelier: picks from a restaurant wine list (photos and/or typed names) by the owner's taste. */
 export function pickFromList(images: string[], text: string, occasion: string, taste: unknown[]) {
-  return ai<{ picks: ListPick[] }>({ action: "wine_list", images, text, occasion, taste });
+  return ai<{ choice: string | null; picks: ListPick[] }>({ action: "wine_list", images, text, occasion, taste });
 }

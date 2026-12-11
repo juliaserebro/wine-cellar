@@ -102,7 +102,7 @@ A switch at the top: **My fridges** / **Restaurant**.
 
 **Restaurant** (sommelier)
 - Photos of the wine list (up to 4 pages) and/or a few typed wines, plus an optional "What are you eating?".
-- Claude picks 3 or 4 wines from that list by the taste profile, recent ratings counting more. Each pick has a kind: **For you**, **Rare chance** (special, hard to find, a chance to try something unique), **Good value** or **Worth the splurge**, with a short why and the price as printed.
+- Claude picks 3 or 4 wines from that list by the taste profile, recent ratings counting more. Each pick has a kind: **For you**, **Rare chance** (special, hard to find, a chance to try something unique), **Good value** or **Worth the splurge**, with a short why and the price as printed. Best first, under one decisive line naming the wine to order. With only 2-4 wines typed, it compares them all and still names one.
 - A price note compares the list price with the usual shop price, as an estimate (restaurants usually charge about 2.5-3.5x).
 
 ### 2.7 Mine

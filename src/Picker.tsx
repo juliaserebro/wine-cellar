@@ -38,6 +38,7 @@ export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   const [listText, setListText] = useState("");
   const [food, setFood] = useState("");
   const [listPicks, setListPicks] = useState<ListPick[] | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
 
   const inFridge = wines.filter((w) => w.status === "short_term" || w.status === "long_term");
 
@@ -77,10 +78,10 @@ export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
   }
 
   async function sommelier() {
-    setBusy(true); setErr(null); setListPicks(null);
+    setBusy(true); setErr(null); setListPicks(null); setChoice(null);
     try {
       const r = await pickFromList(photos.map((p) => p.base64), listText, food, tasteProfile(wines));
-      setListPicks(r.picks);
+      setListPicks(r.picks); setChoice(r.choice);
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -131,12 +132,13 @@ export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void
               ))}
             </div>
           )}
-          <textarea rows={2} placeholder="Or type a few wines" value={listText} onChange={(e) => setListText(e.target.value)} />
+          <textarea rows={2} placeholder="Or type the wines you're choosing between" value={listText} onChange={(e) => setListText(e.target.value)} />
           <input placeholder="What are you eating? (optional)" value={food} onChange={(e) => setFood(e.target.value)} />
           <div className="actions">
             <button onClick={sommelier} disabled={busy || (!photos.length && !listText.trim())}>{busy ? "Reading the list…" : "Pick for me"}</button>
           </div>
           {listPicks && listPicks.length === 0 && <p className="muted">I couldn't read any wines there.</p>}
+          {choice && listPicks && listPicks.length > 0 && <p className="list-choice">{choice}</p>}
           {listPicks?.map((p, i) => (
             <div key={i} className={`card list-pick ${p.kind}`}>
               <div className="list-kind">{KIND_LABEL[p.kind]}</div>
