@@ -5,6 +5,7 @@ import { pickBottles, pickFromList, type ListPick } from "./data";
 import { shrinkPhoto } from "./image";
 import { WineRow } from "./ui";
 import { stageOf } from "./windows";
+import { tasteProfile } from "./taste";
 
 const CHIPS = ["Rainy day", "Friday lunch", "Dinner at a friend's", "Something impressive", "Drink-soon bottle"];
 
@@ -14,19 +15,6 @@ const KIND_LABEL: Record<ListPick["kind"], string> = {
   good_value: "Good value",
   worth_the_splurge: "Worth the splurge",
 };
-
-/** The owner's rated wines, newest first, as a compact taste profile for Claude. */
-function tasteProfile(wines: Wine[]) {
-  return wines
-    .filter((w) => (w.status === "drunk" || w.status === "tasted") && w.verdict)
-    .sort((a, b) => (b.consumed_date ?? "").localeCompare(a.consumed_date ?? ""))
-    .slice(0, 150)
-    .map((w) => ({
-      wine: [w.producer, w.wine_name, w.vintage].filter(Boolean).join(" "),
-      color: w.color, grapes: w.grapes, region: [w.region, w.country].filter(Boolean).join(", "),
-      verdict: w.verdict, words: w.words?.length ? w.words : undefined, year: w.consumed_date?.slice(0, 4),
-    }));
-}
 
 export function Picker({ wines, open }: { wines: Wine[]; open: (w: Wine) => void }) {
   const [where, setWhere] = useState<"home" | "restaurant">("home");

@@ -214,3 +214,10 @@ export type ListPick = { wine: string; price: string | null; kind: "for_you" | "
 export function pickFromList(images: string[], text: string, occasion: string, taste: unknown[]) {
   return ai<{ choice: string | null; picks: ListPick[] }>({ action: "wine_list", images, text, occasion, taste });
 }
+
+export type TastePortrait = { portrait: string; keeps_loving: string[]; lately: string | null; change: string | null; try_next: { wine: string; why: string }[] };
+
+/** Claude's short portrait of the owner's taste, from every rated wine. */
+export function describeTaste(taste: unknown[]) {
+  return ai<TastePortrait>({ action: "taste", taste });
+}

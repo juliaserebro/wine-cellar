@@ -195,3 +195,13 @@ section > textarea, section > input { margin-bottom: 8px; }
 .list-wine { font-family: var(--serif); font-size: 19px; margin-top: 4px; }
 .list-price { font-weight: 600; margin-top: 2px; }
 .list-choice { font-family: var(--serif); font-size: 20px; color: var(--wine); margin: 16px 0 4px; }
+
+/* Mine: taste */
+.color-bar { display: flex; height: 10px; border-radius: 2px; overflow: hidden; margin: 12px 0 4px; border: 1px solid var(--line); }
+.color-legend { margin: 0 0 6px; }
+.portrait { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 14px; margin: 8px 0 4px; }
+.portrait-text { font-family: var(--serif); font-size: 18px; line-height: 1.4; margin: 0 0 10px; }
+.portrait ul { margin: 0 0 10px; padding-left: 18px; }
+.portrait li, .portrait p { font-size: 15px; }
+.portrait .word-title { margin-top: 8px; }
+.portrait-btn { width: 100%; margin: 8px 0; }
