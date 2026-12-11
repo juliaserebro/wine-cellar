@@ -246,7 +246,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
-  - The show-around copy updates by itself whenever the wines change (the link was empty until the button was tapped).
+  - Show-around fixed: the copy had grown past what a browser lets a site store, so visitors saw an empty app. It now falls back to memory, photos are embedded smaller, and the copy updates by itself whenever the wines change.
   - Background shop-price lookups only run for bottles in the fridges, not archived wines.
   - Mine reordered: Your taste and the portrait first, then What you love in a wine, then **Your wines**: the Wow/Loved/Okay/Not me counts filter the list (tap again for all), with a search over wine, grape, place, year and words.
   - Colours: Past peak is a solid red pill (Drink soon stays light red); Wow is gold, Loved wine red.
