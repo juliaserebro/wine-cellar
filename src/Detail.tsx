@@ -154,7 +154,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
             <p className="muted">{wineTitle(wine)} {wine.vintage ?? ""}</p>
             <RateForm value={rating} onChange={setRating} />
             <div className="actions">
-              <button onClick={inFridge ? drink : () => run(() => updateWine(wine.id, ratingPatch({ ...rating, where: rating.where === "Home" && wine.consumed_where ? wine.consumed_where : rating.where })))} disabled={busy || !rating.verdict}>
+              <button onClick={inFridge ? drink : () => run(() => updateWine(wine.id, { ...ratingPatch({ ...rating, where: rating.where === "Home" && wine.consumed_where ? wine.consumed_where : rating.where, note: rating.note || wine.note || "" }), consumed_date: wine.consumed_date ?? new Date().toISOString().slice(0, 10) }))} disabled={busy || !rating.verdict}>
                 {rating.verdict ? (inFridge ? "Save to Archive" : "Save") : "Pick how it felt"}
               </button>
               <button className="secondary" onClick={() => setMode("view")}>Back</button>

@@ -1,7 +1,7 @@
 # WINOW — Product Spec
 
 *Living document. Update it in the same change as any feature change (see "How to keep this spec current" at the end).*
-*Last updated: 10 Dec 2026 (late night).*
+*Last updated: 11 Dec 2026.*
 
 ## 1. Purpose
 
@@ -84,6 +84,8 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 4. Choose which fridge the bottles go in, then save.
 
 **Tasted somewhere**: the switch at the top of Add logs a wine had outside the fridges (restaurant, winery, a friend's). Same photo and lookup, then the rating (see 2.8) with where. It goes straight to the Archive.
+
+Wines without a verdict (for example imported from old photos) show **Add how it was** in their detail. Rating them later keeps their original date and place.
 
 Adding keeps running if you switch tabs. A banner shows progress, and the Add button pulses. If a vintage is typed on the confirm screen, the drinking window is found in the background after saving.
 
@@ -222,12 +224,16 @@ The Claude API key exists only as a Supabase secret, never in the app.
 
 ## 9. Open items and ideas
 
-- Taste profile in Mine, Vivino import and old photos (phase 3).
+- Taste profile in Mine (phase 3).
 - Suggestions for moving bottles between fridges, such as long-term bottles that are now Drink soon.
 - A quantity field for duplicate bottles.
 - Letting the owner edit the best years directly.
 
 ## 10. Changelog
+
+- **11 Dec 2026**
+  - Imported 63 wines from old phone photos as tasted wines in the Archive (migration 016), with a bottle crop, city and date, and no verdict yet. 8 Vivino wines that also appeared in the photos got the photo instead of a duplicate.
+  - Rating an archived wine later keeps its original date and note.
 
 - **10 Dec 2026 (late night)**
   - Imported 48 Vivino ratings as tasted wines (migration 015). Vivino stars became verdicts: 4.5+ Wow, 4.0–4.4 Loved, 3.7–3.9 Okay, lower Not me; the Vivino score is kept in the note.
