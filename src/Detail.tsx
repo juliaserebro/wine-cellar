@@ -19,6 +19,8 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const inFridge = wine.status === "short_term" || wine.status === "long_term";
+  const lookupOnSave = !DEMO && ((["producer", "wine_name", "color"] as const).some((k) => draft[k] !== wine[k]) ||
+    (inFridge && (draft.vintage !== wine.vintage || (draft.vintage != null && draft.window_to == null && draft.window_basis !== "manual"))));
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setErr(null);
@@ -55,12 +57,17 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
     // Which wine it is changed (e.g. the white, not the red): look it up again from scratch.
     const identity = (["producer", "wine_name", "color"] as const).filter((k) => draft[k] !== wine[k]);
     // Vintage added or changed, or the window is still missing: find the window for this vintage.
-    const needsWindow = draft.vintage != null && draft.window_to == null && draft.window_basis !== "manual";
-    if (!DEMO && (identity.length || draft.vintage !== wine.vintage || needsWindow)) {
+    // Archived wines don't need a drinking window, only the facts when the wine itself changed.
+    const needsWindow = inFridge && draft.vintage != null && draft.window_to == null && draft.window_basis !== "manual";
+    if (!DEMO && (identity.length || (inFridge && draft.vintage !== wine.vintage) || needsWindow)) {
       try {
-        const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null }, identity.length > 0, true);
+        const { wine: est } = await researchWine({ ...draft, window_from: null, window_to: null }, identity.length > 0 && inFridge, true);
         if (identity.length) {
-          patch = { ...patch, ...fromLookup(draft, est, identity) };
+          // Everything you typed wins; the lookup only fills what you left alone. Names are always yours.
+          const edited = (Object.keys(draft) as (keyof NewWine & keyof Wine)[]).filter((k) => JSON.stringify(draft[k]) !== JSON.stringify(wine[k]));
+          const fresh = fromLookup(draft, est, [...edited, "producer", "wine_name", "color"]);
+          if (!inFridge) for (const k of ["window_from", "window_to", "peak_from", "peak_to", "window_basis", "window_note", "window_source", "stock_photo_path"] as const) delete fresh[k];
+          patch = { ...patch, ...fresh };
         } else if (draft.window_basis !== "manual") {
           patch = { ...patch, window_from: est.window_from ?? null, window_to: est.window_to ?? null,
             peak_from: est.peak_from ?? null, peak_to: est.peak_to ?? null, window_basis: est.window_basis ?? "estimate",
@@ -140,8 +147,8 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
               {inFridge && <button className="secondary" onClick={move} disabled={busy}>Move to {wine.status === "short_term" ? "long-term" : "short-term"}</button>}
               <button className="secondary" onClick={() => setMode("edit")}>Edit</button>
               {!DEMO && (
-                <button className={wine.vintage != null && wine.window_to == null ? "" : "secondary"} onClick={lookUpAgain} disabled={busy}>
-                  {busy ? "Looking up…" : wine.vintage != null && wine.window_to == null ? "Find drinking window" : "Look up again"}
+                <button className={inFridge && wine.vintage != null && wine.window_to == null ? "" : "secondary"} onClick={lookUpAgain} disabled={busy}>
+                  {busy ? "Updating…" : inFridge && wine.vintage != null && wine.window_to == null ? "Find drinking window" : "Look up again"}
                 </button>
               )}
               <button className="danger" onClick={remove} disabled={busy}>Delete</button>
@@ -166,7 +173,7 @@ export function Detail({ wine, close, changed }: { wine: Wine; close: () => void
             <h2>Edit</h2>
             <WineForm wine={draft} onChange={setDraft} missing={wine.vintage == null && wine.window_to == null ? ["vintage"] : []} />
             <div className="actions">
-              <button onClick={save} disabled={busy}>{busy ? "Saving… (finding the window takes up to a minute)" : "Save"}</button>
+              <button onClick={save} disabled={busy}>{busy ? (lookupOnSave ? "Updating… (can take up to a minute)" : "Saving…") : "Save"}</button>
               <button className="secondary" onClick={() => setMode("view")}>Back</button>
             </div>
           </>
