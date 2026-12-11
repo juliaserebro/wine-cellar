@@ -10,7 +10,7 @@ import { VerdictBadge } from "./rate";
 
 export function StageBadge({ wine }: { wine: Wine }) {
   const s = STAGE_INFO[stageOf(wine)];
-  return <span className="badge" style={{ background: s.tint, color: s.color }}>{s.label}</span>;
+  return <span className="badge" style={{ background: s.tint, color: s.text ?? s.color }}>{s.label}</span>;
 }
 
 /** Level (how it is regarded) in bold with its drawn mark, then the $ price range, quieter. */
@@ -87,7 +87,7 @@ export function StageLegend() {
       <summary>What do the stages mean?</summary>
       {STAGE_ORDER.map((s) => (
         <p key={s}>
-          <span className="badge" style={{ background: STAGE_INFO[s].tint, color: STAGE_INFO[s].color }}>{STAGE_INFO[s].label}</span> {STAGE_INFO[s].meaning}
+          <span className="badge" style={{ background: STAGE_INFO[s].tint, color: STAGE_INFO[s].text ?? STAGE_INFO[s].color }}>{STAGE_INFO[s].label}</span> {STAGE_INFO[s].meaning}
         </p>
       ))}
     </details>

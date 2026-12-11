@@ -205,3 +205,8 @@ section > textarea, section > input { margin-bottom: 8px; }
 .portrait li, .portrait p { font-size: 15px; }
 .portrait .word-title { margin-top: 8px; }
 .portrait-btn { width: 100%; margin: 8px 0; }
+
+/* Mine: verdict counts double as the list filter */
+.verdict-counts button.vc { background: transparent; color: inherit; border-radius: 0; padding: 10px 4px; font-weight: 400; }
+.verdict-counts button.vc.on { background: var(--card); box-shadow: inset 0 -3px 0 var(--text); }
+.mine-search { margin: 10px 0 4px; }
