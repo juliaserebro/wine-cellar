@@ -85,7 +85,7 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 
 **Tasted somewhere**: the switch at the top of Add logs a wine had outside the fridges (restaurant, winery, a friend's). Same photo and lookup, then the rating (see 2.8) with where. It goes straight to the Archive.
 
-Wines without a verdict (for example imported from old photos) show **Add how it was** in their detail. Rating them later keeps their original date and place.
+Archived wines show **Add how it was** (no verdict yet) or **Change rating** in their detail. Rating later keeps the original date and place.
 
 Adding keeps running if you switch tabs. A banner shows progress, and the Add button pulses. If a vintage is typed on the confirm screen, the drinking window is found in the background after saving.
 
@@ -232,8 +232,9 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
-  - Imported 63 wines from old phone photos as tasted wines in the Archive (migration 016), with a bottle crop, city and date, and no verdict yet. 8 Vivino wines that also appeared in the photos got the photo instead of a duplicate.
-  - Rating an archived wine later keeps its original date and note.
+  - Imported 63 wines from old phone photos as tasted wines in the Archive (migration 016), with a bottle crop, city and date, all as Loved. 8 Vivino wines that also appeared in the photos got the photo instead of a duplicate.
+  - 38 more Vivino wines got their bottle photo from the Vivino screen recording (migration 017).
+  - Archived wines can change their rating; rating later keeps the original date and note.
 
 - **10 Dec 2026 (late night)**
   - Imported 48 Vivino ratings as tasted wines (migration 015). Vivino stars became verdicts: 4.5+ Wow, 4.0–4.4 Loved, 3.7–3.9 Okay, lower Not me; the Vivino score is kept in the note.
