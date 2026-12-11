@@ -76,6 +76,9 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
   - Changing or adding the vintage looks up the drinking window for that vintage.
   - Typing drinking years makes the window "your setting", and lookups won't overwrite it.
   - Typing a price paid (₪) sets the $ badge.
+  - What you type always wins: a re-lookup only fills fields you didn't change, and never renames the wine.
+  - Archived wines skip the drinking window; a re-lookup there only fills facts like grapes and region.
+  - While a lookup runs, Save shows "Updating… (can take up to a minute)".
 
 ### 2.5 Add
 1. Take or choose a photo. One bottle or a whole fridge shelf both work.
@@ -243,6 +246,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
+  - Edit: your typed changes are never overwritten by the re-lookup; archived wines save without a window lookup; button says "Updating…".
   - Mine: **Your taste** section with colours, grapes, countries and Claude's portrait (Always, Lately, How it changed, Try next).
   - Mine: Wow and Loved shows the newest 20 with a "Show all" link (before, it silently stopped at 20).
   - Pick: new Restaurant switch. Photograph the wine list and Claude picks by your taste, flagging rare chances, good value and fair or steep markups. Fridge picks now use the taste profile too.
