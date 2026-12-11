@@ -44,8 +44,8 @@ The bottom tab bar has five tabs: **Now**, **Cellar**, **Add** (a gold + button 
 ### 2.2 Cellar
 - A switch: All / Short / Long / **Archive**, with counts. Archive holds every bottle drunk and every wine tasted somewhere, newest first, with a verdict filter (Wow, Loved, Okay, Not me) instead of the stage filter. Search also covers the place, the note and the tapped words.
 - A **search box** for name, producer, grape, region or year.
-- Filters: color, region, stage, level and price. Every option shows how many bottles it has, given the other filters, for example "White (4)". When anything is filtered or searched, a line says how many bottles match.
-  - The region filter starts with the two-letter country code, for example "FR · Beaujolais". If only the country is known, it shows just the code, for example "IL".
+- Filters: color, country, stage, level and price. Every option shows how many bottles it has, given the other filters, for example "White (4)". When anything is filtered or searched, a line says how many bottles match.
+  - Country comes first, with its flag, for example "🇮🇱 Israel (6)". Once a country is picked, a region filter appears with that country's regions (only when it has more than one).
 - Rows are sorted by urgency, in the same order as home.
 
 ### 2.3 Bottle row (used everywhere)
@@ -246,6 +246,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
+  - Cellar: the region filter became a country filter; regions appear after picking a country.
   - Show-around fixed: the copy had grown past what a browser lets a site store, so visitors saw an empty app. It now falls back to memory, photos are embedded smaller, and the copy updates by itself whenever the wines change.
   - Background shop-price lookups only run for bottles in the fridges, not archived wines.
   - Mine reordered: Your taste and the portrait first, then What you love in a wine, then **Your wines**: the Wow/Loved/Okay/Not me counts filter the list (tap again for all), with a search over wine, grape, place, year and words.
