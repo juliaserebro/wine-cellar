@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Wine } from "./types";
+import type { Verdict, Wine } from "./types";
 import { describeTaste, publishShareCopy, type TastePortrait } from "./data";
 import { tasteProfile, tasteStats } from "./taste";
 import { errMsg } from "./errors";
@@ -12,13 +12,25 @@ const newestFirst = (a: Wine, b: Wine) => (b.consumed_date ?? "").localeCompare(
 /** Your own corner: how your ratings add up so far. The full taste profile comes later. */
 export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (w: Wine) => void; footer?: React.ReactNode; canShare?: boolean }) {
   const [showAll, setShowAll] = useState(false);
+  const [filter, setFilter] = useState<Verdict | "all">("all");
+  const [q, setQ] = useState("");
   const rated = wines.filter((w) => (w.status === "drunk" || w.status === "tasted") && w.verdict).sort(newestFirst);
   const loved = rated.filter((w) => w.verdict === "wow" || w.verdict === "loved");
   const counts = Object.fromEntries(VERDICT_ORDER.map((v) => [v, rated.filter((w) => w.verdict === v).length]));
-  // The words you tap most on wines you loved.
+  // The words you tap most on wines you loved. Recomputed from your ratings every time.
   const tally = new Map<string, number>();
   for (const w of loved) for (const word of w.words ?? []) tally.set(word, (tally.get(word) ?? 0) + 1);
   const topWords = [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rated
+    .filter((w) => filter === "all" || w.verdict === filter)
+    .filter((w) => {
+      if (!terms.length) return true;
+      const hay = [w.producer, w.wine_name, w.vintage, w.region, w.country, w.consumed_where, w.consumed_date, w.note, ...(w.grapes ?? []), ...(w.words ?? [])].join(" ").toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+  const limited = showAll || terms.length ? shown : shown.slice(0, 20);
 
   return (
     <section>
@@ -29,14 +41,6 @@ export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (
         <p className="calm">Nothing rated yet. When you tap Drank it on a bottle, or add a wine you tasted somewhere, pick how it felt. Your favourites and patterns show up here.</p>
       ) : (
         <>
-          <div className="verdict-counts">
-            {VERDICT_ORDER.map((v) => (
-              <div key={v} className="vc">
-                <div className="vc-n" style={{ color: VERDICT_INFO[v].color }}>{counts[v]}</div>
-                <div className="vc-l">{VERDICT_INFO[v].label}</div>
-              </div>
-            ))}
-          </div>
           {rated.length >= 10 && <TasteSection wines={wines} rated={rated.length} />}
           {topWords.length > 0 && (
             <>
@@ -44,13 +48,19 @@ export function Mine({ wines, open, footer, canShare }: { wines: Wine[]; open: (
               <div className="word-list">{topWords.map(([w, n]) => <span key={w} className="word">{w}{n > 1 ? ` ×${n}` : ""}</span>)}</div>
             </>
           )}
-          {loved.length > 0 && (
-            <>
-              <h2 className="group-head">Wow and Loved <span className="count">{loved.length}</span></h2>
-              {(showAll ? loved : loved.slice(0, 20)).map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
-              {!showAll && loved.length > 20 && <button className="link" onClick={() => setShowAll(true)}>Show all {loved.length}</button>}
-            </>
-          )}
+          <h2 className="group-head">Your wines <span className="count">{shown.length}</span></h2>
+          <div className="verdict-counts">
+            {VERDICT_ORDER.map((v) => (
+              <button key={v} type="button" className={`vc ${filter === v ? "on" : ""}`} onClick={() => { setFilter(filter === v ? "all" : v); setShowAll(false); }}>
+                <div className="vc-n" style={{ color: VERDICT_INFO[v].color }}>{counts[v]}</div>
+                <div className="vc-l">{VERDICT_INFO[v].label}</div>
+              </button>
+            ))}
+          </div>
+          <input className="mine-search" type="search" placeholder="Search wine, grape, place, year" value={q} onChange={(e) => setQ(e.target.value)} />
+          {shown.length === 0 && <p className="muted">Nothing matches.</p>}
+          {limited.map((w) => <WineRow key={w.id} wine={w} onOpen={() => open(w)} />)}
+          {limited.length < shown.length && <button className="link" onClick={() => setShowAll(true)}>Show all {shown.length}</button>}
           {rated.length < 10 && <p className="muted small footnote">After about 10 rated wines, WINOW can start spotting patterns in your taste.</p>}
         </>
       )}

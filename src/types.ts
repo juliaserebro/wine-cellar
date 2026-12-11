@@ -36,9 +36,9 @@ export const dollars = (t: number | null | undefined) => (t ? "$".repeat(t) : nu
 /** How a wine felt. One is required when you log a drink or a tasting. */
 export type Verdict = "wow" | "loved" | "okay" | "not_me";
 export const VERDICT_ORDER: Verdict[] = ["wow", "loved", "okay", "not_me"];
-export const VERDICT_INFO: Record<Verdict, { label: string; test: string; color: string; tint: string }> = {
-  wow: { label: "Wow", test: "It stopped me mid-sip.", color: "#7b1e34", tint: "#f4dde2" },
-  loved: { label: "Loved", test: "Really good. I'd happily have it again.", color: "#a8455a", tint: "#f8e9ec" },
+export const VERDICT_INFO: Record<Verdict, { label: string; test: string; color: string; tint: string; text?: string }> = {
+  wow: { label: "Wow", test: "It stopped me mid-sip.", color: "#a77b1f", tint: "#a77b1f", text: "#ffffff" },
+  loved: { label: "Loved", test: "Really good. I'd happily have it again.", color: "#7b1e34", tint: "#f4dde2" },
   okay: { label: "Okay", test: "Fine, but I won't remember it.", color: "#6f675f", tint: "#ece6dc" },
   not_me: { label: "Not me", test: "I didn't enjoy it.", color: "#3d3a36", tint: "#e2ddd5" },
 };

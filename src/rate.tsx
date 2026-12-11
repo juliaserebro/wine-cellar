@@ -5,7 +5,7 @@ import { VERDICT_INFO, VERDICT_ORDER, WORD_GROUPS } from "./types";
 export function VerdictBadge({ verdict }: { verdict: Verdict | null }) {
   if (!verdict) return null;
   const v = VERDICT_INFO[verdict];
-  return <span className="badge verdict" style={{ background: v.tint, color: v.color }}>{v.label}</span>;
+  return <span className="badge verdict" style={{ background: v.tint, color: v.text ?? v.color }}>{v.label}</span>;
 }
 
 export type Rating = { verdict: Verdict | null; words: string[]; where: string; with_whom: string; note: string };
