@@ -47,9 +47,10 @@ async function tourLoad(): Promise<Wine[]> {
   const r = await fetch(`${TOUR_URL}?t=${Date.now()}`);
   if (!r.ok) throw new Error("The show-around copy isn't ready yet.");
   const copy = (await r.json()) as { version: string; wines: Wine[] };
-  if (localStorage.getItem("winow-tour-version") !== copy.version) {
-    demoSave(copy.wines);
-    localStorage.setItem("winow-tour-version", copy.version);
+  if (localStorage.getItem("winow-tour-version") !== copy.version || !demoLoad().length) {
+    // A big cellar with photos can be more than the browser lets a site store; then the copy lives in memory.
+    if (demoSave(copy.wines)) localStorage.setItem("winow-tour-version", copy.version);
+    else localStorage.removeItem("winow-tour-version");
   }
   return demoLoad();
 }
@@ -58,19 +59,19 @@ const SHARE_SKIP: (keyof Wine)[] = ["price_paid", "where_bought", "with_whom"];
 
 /** Shrink a stored photo to a small embedded image, so it shows without signing in. */
 async function embedPhoto(path: string | null): Promise<string | null> {
-  if (!path || path.startsWith("data:")) return path;
-  const u = await photoUrl(path);
+  if (!path) return null;
+  const u = path.startsWith("data:") ? path : await photoUrl(path);
   if (!u) return null;
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.src = u;
   await img.decode();
-  const scale = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
+  const scale = Math.min(1, 320 / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement("canvas");
   c.width = Math.round(img.naturalWidth * scale);
   c.height = Math.round(img.naturalHeight * scale);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.72);
+  return c.toDataURL("image/jpeg", 0.7);
 }
 
 /** Publish the show-around copy: all wines without prices paid, shops or who you drank with; photos embedded. */
@@ -94,11 +95,16 @@ export async function publishShareCopy(wines: Wine[], progress?: (done: number) 
 }
 
 export const shareLink = () => `${location.origin}${location.pathname}?tour`;
+let memWines: Wine[] | null = null;
 function demoLoad(): Wine[] {
+  if (memWines) return memWines;
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; }
 }
-function demoSave(w: Wine[]) {
-  localStorage.setItem(LS_KEY, JSON.stringify(w));
+/** Saves on the phone; if it's too big for the browser, keeps it in memory for this visit. Returns whether it was stored. */
+function demoSave(w: Wine[]): boolean {
+  memWines = w;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(w)); return true; }
+  catch { try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ } return false; }
 }
 
 export async function listWines(): Promise<Wine[]> {

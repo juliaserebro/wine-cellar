@@ -113,7 +113,7 @@ A switch at the top: **My fridges** / **Restaurant**.
 - The owner's own corner. Today: counts per verdict, "What you love in a wine" (the words tapped most on Wow and Loved wines), and **Your wines**: every rated wine, newest first (20, then "Show all"), filtered by tapping a verdict count and searchable by wine, grape, place, year and words. Order: Your taste, What you love in a wine, Your wines. Sign out is at the bottom.
 - **Your taste** (from 10 rated wines): a colour bar of the Wow and Loved wines, the grapes and countries that come up most, and **Describe my taste**: Claude's short portrait with **Always** (styles loved in every period), **Lately** (what's being tried more in the last ~2 years, framed as exploring, not as loving older styles less), **How it changed** (only with real evidence that older favourites dropped) and **Try next** (3 suggestions). Claude reads style (acidity, body, oak, aromatics) from grape and region, and knows that travel shapes what gets drunk. The portrait is kept on the phone and offers "Update" once more wines are rated.
 - The full taste profile (phase 3) will live here.
-- **Update the share copy** (a small link at the bottom): publishes a copy of the cellar to a public file (storage bucket `share`, file `tour.json`). Prices paid, where bought and who with are left out, and photos are embedded small so they show without signing in. The show-around link itself is kept outside the app: https://juliaserebro.github.io/wine-cellar/?tour
+- **Update the share copy** (a small link at the bottom): publishes a copy of the cellar to a public file (storage bucket `share`, file `tour.json`). Prices paid, where bought and who with are left out, and photos are embedded small so they show without signing in. The copy also updates by itself: a few seconds after the wines change, the signed-in app republishes it quietly. The show-around link itself is kept outside the app: https://juliaserebro.github.io/wine-cellar/?tour
 
 ### 2.9 Show-around link (`?tour`)
 - The app address plus `?tour`, with no login. It loads the share copy and works like demo mode: visitors can tap and try everything, and their changes stay on their own phone until a newer copy is shared.
@@ -246,6 +246,8 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
+  - Show-around fixed: the copy had grown past what a browser lets a site store, so visitors saw an empty app. It now falls back to memory, photos are embedded smaller, and the copy updates by itself whenever the wines change.
+  - Background shop-price lookups only run for bottles in the fridges, not archived wines.
   - Mine reordered: Your taste and the portrait first, then What you love in a wine, then **Your wines**: the Wow/Loved/Okay/Not me counts filter the list (tap again for all), with a search over wine, grape, place, year and words.
   - Colours: Past peak is a solid red pill (Drink soon stays light red); Wow is gold, Loved wine red.
   - Edit: your typed changes are never overwritten by the re-lookup; archived wines save without a window lookup; button says "Updating…".
