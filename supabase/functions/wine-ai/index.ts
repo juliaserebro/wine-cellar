@@ -9,7 +9,8 @@
 //       3. A clean bottle photo is fetched from the wine's product page and stored.
 //       Only the vintage is ever left for you to fill in.
 //   { action: "research", wine: {...}, want_photo } -> { wine: {...} }   (same lookup for one saved wine)
-//   { action: "pick", occasion, bottles: [...] } -> { picks: [{ id, reason }] }
+//   { action: "pick", occasion, bottles: [...], taste } -> { picks: [{ id, reason }] }
+//   { action: "wine_list", images: [base64...], text, occasion, taste } -> { choice, picks: [{ wine, price, kind, why, price_note }] }
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -230,7 +231,46 @@ Pick up to 3 bottles, only from the list given, using their exact "id". For each
 Prefer bottles whose window stage is "drink_soon" or "past_peak" when they suit the occasion reasonably well, and say so ("and it's at the end of its window").
 Never pick a "wait" bottle (it will clearly improve) unless nothing else fits; prefer "at_peak" for special occasions.
 Each bottle has a "level" (everyday, discovery, special, collector) and a "price_tier" (1-4, $ to $$$$). For occasions where people will appreciate something special or impressive, favour "special" and "collector"; for casual occasions favour "everyday" and "discovery" and keep the special bottles for later. If fewer than 3 fit, return fewer.
+When a taste profile is given (wines the user rated, newest first; Wow and Loved = loves, Not me = dislikes), lean towards bottles that match what they love and say so briefly.
 Current year: ${YEAR}.`;
+
+const KINDS = ["for_you", "rare_chance", "good_value", "worth_the_splurge"];
+const wineListSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["choice", "picks"],
+  properties: {
+    choice: { type: "string" },
+    picks: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["wine", "price", "kind", "why", "price_note"],
+        properties: {
+          wine: { type: "string" },
+          price: str,
+          kind: { type: "string", enum: KINDS },
+          why: { type: "string" },
+          price_note: str,
+        },
+      },
+    },
+  },
+};
+
+const WINE_LIST_SYSTEM = `You are the user's personal sommelier at a restaurant. You get photos of the wine list and/or a few wine names, and the user's taste: wines they rated (Wow and Loved = what they love, Okay = fine, Not me = dislike), newest first. Recent ratings count more, because taste changes over the years.
+Choose 3 or 4 wines that are ON THIS LIST, written as on the list (producer, wine, vintage if shown). Give each a "kind":
+- for_you: the safest match to their taste.
+- rare_chance: something special or unusual that is hard to find in shops, from a famous or tiny producer, an old vintage, a rare grape or place. An opportunity to try something unique. Include one whenever the list has such a wine, even if it costs more.
+- good_value: a low restaurant markup or a wine that drinks above its price.
+- worth_the_splurge: expensive, but genuinely worth it for this user.
+"why": 1-2 short sentences in plain words, linked to wines they loved when you can ("like the Mosse Chenin you loved"). If something rare is on the list, say what makes it rare.
+"price": the price as printed (with currency, bottle or glass). null if not shown.
+"price_note": compare with the typical shop price as an estimate, e.g. "About 3x its shop price (~₪90), a usual markup" or "Only ~2x shop price, a fair deal". Restaurants usually charge 2.5-3.5x. Say "about"; never invent exact figures. null if you cannot judge.
+Order the picks best first. "choice": one decisive sentence naming the single wine you would order and why, e.g. "Order the Mosse: closest to what you love, and fairly priced." Always commit to one.
+If only a few wines are given (for example 2-4 typed names), compare all of them and still name one.
+The user lives in Israel and pays in shekels at home; follow the currency on the list. If there is food or an occasion, respect it. Never pick something not on the list.`;
 
 // ---------- Claude calls ----------
 
@@ -506,11 +546,28 @@ Deno.serve(async (req) => {
       if (bottles.length === 0) return json({ picks: [] });
       const result = await askJSON(
         PICK_SYSTEM,
-        [{ type: "text", text: `Occasion: ${String(body.occasion ?? "").slice(0, 300)}\n\nBottles in my fridges:\n${JSON.stringify(bottles)}` }],
+        [{ type: "text", text: `Occasion: ${String(body.occasion ?? "").slice(0, 300)}\n\nBottles in my fridges:\n${JSON.stringify(bottles)}${body.taste ? `\n\nMy taste (rated wines, newest first):\n${JSON.stringify(body.taste).slice(0, 12000)}` : ""}` }],
         pickSchema,
       );
       const ids = new Set(bottles.map((b: { id: string }) => b.id));
       return json({ picks: (result.picks ?? []).filter((p: { id: string }) => ids.has(p.id)).slice(0, 3) });
+    }
+
+    if (body.action === "wine_list") {
+      const images: string[] = (body.images ?? []).slice(0, 4).map(String);
+      const text = String(body.text ?? "").slice(0, 2000);
+      if (images.length === 0 && !text.trim()) return json({ picks: [] });
+      const content: Block[] = [];
+      images.forEach((data, i) => {
+        content.push({ type: "text", text: `Wine list photo ${i + 1}:` });
+        content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
+      });
+      content.push({
+        type: "text",
+        text: `${text.trim() ? `Wines on the list (typed):\n${text}\n\n` : ""}${body.occasion ? `Food or occasion: ${String(body.occasion).slice(0, 300)}\n\n` : ""}My taste (rated wines, newest first):\n${JSON.stringify(body.taste ?? []).slice(0, 12000)}\n\nCurrent year: ${YEAR}.`,
+      });
+      const result = await askJSON(WINE_LIST_SYSTEM, content, wineListSchema, "low");
+      return json({ choice: result.choice ?? null, picks: (result.picks ?? []).slice(0, 4) });
     }
 
     return json({ error: "Unknown action" }, 400);

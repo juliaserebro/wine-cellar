@@ -89,12 +89,21 @@ Archived wines show **Add how it was** (no verdict yet) or **Change rating** in 
 
 Adding keeps running if you switch tabs. A banner shows progress, and the Add button pulses. If a vintage is typed on the confirm screen, the drinking window is found in the background after saving.
 
-### 2.6 Pick (occasion picker)
+### 2.6 Pick
+A switch at the top: **My fridges** / **Restaurant**.
+
+**My fridges** (occasion picker)
 - Quick chips: Rainy day, Friday lunch, Dinner at a friend's, Something impressive, Drink-soon bottle. You can also type a free-text occasion.
 - Claude picks up to 3 bottles from the fridges, each with a one-line reason.
   - It prefers bottles that are Drink soon or Past peak when they suit the occasion.
   - It avoids "Best to wait" bottles.
   - For special occasions it favours Special and Collector bottles. For casual ones it favours Everyday and Discovery.
+  - It also gets the taste profile (every rated wine, newest first) and leans towards what the owner loves.
+
+**Restaurant** (sommelier)
+- Photos of the wine list (up to 4 pages) and/or a few typed wines, plus an optional "What are you eating?".
+- Claude picks 3 or 4 wines from that list by the taste profile, recent ratings counting more. Each pick has a kind: **For you**, **Rare chance** (special, hard to find, a chance to try something unique), **Good value** or **Worth the splurge**, with a short why and the price as printed. Best first, under one decisive line naming the wine to order. With only 2-4 wines typed, it compares them all and still names one.
+- A price note compares the list price with the usual shop price, as an estimate (restaurants usually charge about 2.5-3.5x).
 
 ### 2.7 Mine
 - The title's M is the logo's W turned upside down, in wine red: wine becomes mine.
@@ -197,6 +206,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 | Israel price | Claude Haiku 5.5 | 1 dedicated web search at Israeli shops, else a price abroad plus 40% |
 | Bottle photo | Claude Haiku 5.5 | Picks, from product-page images, the one that really shows this cuvée |
 | Pick | Claude Sonnet 5.5 | Chooses up to 3 bottles for an occasion |
+| Restaurant | Claude Sonnet 5.5 | Reads the wine list photos and picks 3-4 by taste and price (no web search) |
 | Rate | Claude Haiku 5.5 | Gives a level and $ to bottles that have none, in one batch, without search |
 
 - **Free reuse:** if the owner already has the same producer, name, vintage and color with a window, its data is reused. "Look up again" always skips this.
@@ -232,6 +242,7 @@ The Claude API key exists only as a Supabase secret, never in the app.
 ## 10. Changelog
 
 - **11 Dec 2026**
+  - Pick: new Restaurant switch. Photograph the wine list and Claude picks by your taste, flagging rare chances, good value and fair or steep markups. Fridge picks now use the taste profile too.
   - Imported 63 wines from old phone photos as tasted wines in the Archive (migration 016), with a bottle crop, city and date, all as Loved. 8 Vivino wines that also appeared in the photos got the photo instead of a duplicate.
   - 38 more Vivino wines got their bottle photo from the Vivino screen recording (migration 017).
   - Archived wines can change their rating; rating later keeps the original date and note.

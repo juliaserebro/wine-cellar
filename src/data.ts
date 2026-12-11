@@ -204,6 +204,13 @@ export function rateWines(bottles: unknown[]) {
   return ai<{ ratings: { id: string; level: Wine["level"]; price_tier: number; level_note: string | null }[] }>({ action: "rate", bottles });
 }
 
-export function pickBottles(occasion: string, bottles: unknown[]) {
-  return ai<{ picks: { id: string; reason: string }[] }>({ action: "pick", occasion, bottles });
+export function pickBottles(occasion: string, bottles: unknown[], taste?: unknown[]) {
+  return ai<{ picks: { id: string; reason: string }[] }>({ action: "pick", occasion, bottles, taste });
+}
+
+export type ListPick = { wine: string; price: string | null; kind: "for_you" | "rare_chance" | "good_value" | "worth_the_splurge"; why: string; price_note: string | null };
+
+/** Sommelier: picks from a restaurant wine list (photos and/or typed names) by the owner's taste. */
+export function pickFromList(images: string[], text: string, occasion: string, taste: unknown[]) {
+  return ai<{ choice: string | null; picks: ListPick[] }>({ action: "wine_list", images, text, occasion, taste });
 }
